@@ -293,7 +293,7 @@ static int camellia_mt_charger_probe(struct platform_device *pdev)
 	platform_set_drvdata(pdev, mc);
 
 	cfg.drv_data = mc;
-	cfg.of_node = pdev->dev.of_node;
+	cfg.fwnode = dev_fwnode(&pdev->dev);
 	mc->ac = devm_power_supply_register(&pdev->dev, &camellia_ac_desc, &cfg);
 	if (IS_ERR(mc->ac))
 		return PTR_ERR(mc->ac);

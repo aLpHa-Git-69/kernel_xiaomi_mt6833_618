@@ -34,7 +34,7 @@
 #endif
 #include <linux/notifier.h>
 #include <linux/fb.h>
-#include <linux/mtk_disp_notify.h>
+#include "mtk_disp_notify.h"
 #elif defined(CONFIG_HAS_EARLYSUSPEND)
 #include <linux/earlysuspend.h>
 #endif

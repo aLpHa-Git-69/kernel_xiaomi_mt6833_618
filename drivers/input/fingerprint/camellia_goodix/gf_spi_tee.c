@@ -28,6 +28,7 @@
 #include <linux/of.h>
 #include <linux/of_irq.h>
 #include <linux/of_platform.h>
+#include <linux/platform_device.h>
 #endif
 
 #ifdef CONFIG_COMPAT
@@ -1011,7 +1012,7 @@ static ssize_t gf_debug_store(struct device *dev,
 	u8 flag = 0;
 	struct mt_spi_t *ms = NULL;
 
-	ms = spi_master_get_devdata(gf_dev->spi->master);
+	ms = spi_controller_get_devdata(gf_dev->spi->controller);
 
 	if (!strncmp(buf, "-8", 2)) {
 		gf_debug(INFO_LOG, "%s: parameter is -8, enable spi clock test===============\n", __func__);
