@@ -1236,7 +1236,9 @@ int mi_dsi_panel_get_panel_info(struct mtk_dsi *dsi,
 	}
 }
 
+#ifdef CONFIG_MI_DISP_ESD_CHECK
 extern int get_panel_dead_flag(void);
+#endif
 
 static void mi_disp_set_dimming_delayed_work_handler(struct kthread_work *work)
 {
@@ -1246,10 +1248,12 @@ static void mi_disp_set_dimming_delayed_work_handler(struct kthread_work *work)
 	struct disp_feature_ctl ctl;
 	struct mi_dsi_panel_cfg *mi_cfg = NULL;
 
+#ifdef CONFIG_MI_DISP_ESD_CHECK
 	if (get_panel_dead_flag()) {
 		DISP_ERROR("panel is in esd process, cancal!\n");
 		return;
 	}
+#endif
 
 	if (!dsi) {
 		DISP_ERROR("NULL dsi\n");
