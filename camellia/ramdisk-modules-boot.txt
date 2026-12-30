@@ -109,6 +109,7 @@ mtk-smi-dbg.ko
 mtk-smi.ko
 mtk-spmi-pmic.ko
 mtk-uart-apdma.ko
+8250_mtk.ko
 mtk_battery_manager.ko
 mtk_boot_common.ko
 mtk_charger_algorithm_class.ko
