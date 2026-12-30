@@ -16,7 +16,7 @@ jobs:
   build:
     name: Build Moonstone 6.18
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - name: Install build dependencies
         run: |

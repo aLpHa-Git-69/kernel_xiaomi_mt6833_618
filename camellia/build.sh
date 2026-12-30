@@ -6,7 +6,7 @@ R="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="${OUT:-$R/out}"
 KO="$OUT/build"
 LOGS="$OUT/logs"
-JOBS="${JOBS:-$(nproc)}"
+JOBS="${JOBS:-$(( $(nproc) * 2 ))}"
 
 mkdir -p "$KO" "$LOGS"
 
@@ -18,7 +18,7 @@ MAKE_ARGS=(
   LLVM_IAS=1
   HOSTCC=clang
   CROSS_COMPILE=aarch64-linux-gnu-
-  LOCALVERSION="-Moonstone"
+  LOCALVERSION=""
   KCFLAGS="-D__ANDROID_COMMON_KERNEL__"
   SKIP_BTF_MODULES=1
   CONFIG_MODULE_SCMVERSION=
@@ -71,6 +71,13 @@ done
   -e LTO_NONE \
   -d CFI_CLANG \
   -d CFI \
+  -d MODVERSIONS \
+  -d GENDWARFKSYMS \
+  -d KUNIT \
+  -d KVM \
+  -d PCI \
+  -d VIRTIO_MENU \
+  -d ETHERNET \
   -d LOCALVERSION_AUTO \
   -d MODULE_SCMVERSION \
   -d MODULE_SIG \
