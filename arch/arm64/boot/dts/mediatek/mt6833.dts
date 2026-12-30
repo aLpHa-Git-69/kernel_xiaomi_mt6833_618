@@ -3325,12 +3325,6 @@
 			mode-ddr-reserve = <BOOT_DDR_RSVD>;
 			mode-meta = <BOOT_META>;
 			mode-rpmbpk = <BOOT_RPMBPK>;
-			mode-kernel = <BOOT_KERNEL>;
-			mode-sau = <BOOT_SAU>;
-			mode-silence = <BOOT_SILENCE>;
-			mode-sblmemtest = <BOOT_AGINGTEST>;
-			mode-ftm = <BOOT_FACTORY>;
-			mode-edl = <BOOT_EDL>;
 		};
 	};
 
@@ -6829,7 +6823,7 @@ gpufreq: gpufreq {
 			phys = <&u2port0 PHY_TYPE_USB2>;
 			phy-names = "usb2-phy";
 			usb = <&usb>;
-			bc12-ref = <bc12_ref = <&mtk_ctd>;mtk_ctd>;
+			bc12-ref = <&mtk_ctd>;
 			otg_vbus: usb-otg-vbus {
 				regulator-compatible = "usb-otg-vbus";
 				regulator-name = "usb-otg-vbus";
