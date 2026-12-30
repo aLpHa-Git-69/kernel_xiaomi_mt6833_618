@@ -15,7 +15,7 @@
 #include <linux/of.h>
 #include <linux/power_supply.h>
 #include <linux/slab.h>
-#include <asm/unaligned.h>
+#include <linux/unaligned.h>
 
 #include "aw87559.h"
 
