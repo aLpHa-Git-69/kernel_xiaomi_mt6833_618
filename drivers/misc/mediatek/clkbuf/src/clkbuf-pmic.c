@@ -1321,16 +1321,33 @@ static struct clkbuf_dts *pmic_parse_dts_v1(struct clkbuf_dts *array,
 
 	if (!pmic_node) {
 		CLKBUF_DBG("find pmic_node failed, not support DCXO\n");
-		return NULL;
+		return array;
 	}
 	/*count xo numbers*/
 	for_each_child_of_node(pmic_node, xo_buf) {
 		num_xo++;
 	}
+	if (!num_xo) {
+		of_node_put(pmic_node);
+		return array;
+	}
 
 	pmic_dev = of_find_device_by_node(pmic_node);
+	if (!pmic_dev || !pmic_dev->dev.parent) {
+		CLKBUF_DBG("find pmic_dev or parent failed, deferring\n");
+		if (pmic_dev)
+			put_device(&pmic_dev->dev);
+		of_node_put(pmic_node);
+		return ERR_PTR(-EPROBE_DEFER);
+	}
 
 	pmic_base = dev_get_regmap(pmic_dev->dev.parent, NULL);
+	if (!pmic_base) {
+		CLKBUF_DBG("find pmic regmap failed, deferring\n");
+		put_device(&pmic_dev->dev);
+		of_node_put(pmic_node);
+		return ERR_PTR(-EPROBE_DEFER);
+	}
 
 	/*start parsing pmic dcxo dts*/
 	for_each_child_of_node(pmic_node, xo_buf) {
@@ -1381,16 +1398,21 @@ static struct clkbuf_dts *pmic_parse_dts_lv1(struct clkbuf_dts *array,
 	}
 
 	pmic_dev = of_find_device_by_node(pmic_node);
-	if (!pmic_dev) {
-		CLKBUF_DBG("find pmic_dev failed, not support pmic_dev\n");
-		return NULL;
+	if (!pmic_dev || !pmic_dev->dev.parent) {
+		CLKBUF_DBG("find pmic_dev failed, deferring\n");
+		if (pmic_dev)
+			put_device(&pmic_dev->dev);
+		of_node_put(pmic_node);
+		return ERR_PTR(-EPROBE_DEFER);
 	}
 
 	/* get regmap by old way, use pmic main chip */
 	chip = dev_get_drvdata(pmic_dev->dev.parent);
 	if (!chip || !chip->regmap) {
-		CLKBUF_DBG("find chip or chip->regmap failed, not support regmap\n");
-		return NULL;
+		CLKBUF_DBG("find chip or chip->regmap failed, deferring\n");
+		put_device(&pmic_dev->dev);
+		of_node_put(pmic_node);
+		return ERR_PTR(-EPROBE_DEFER);
 	}
 
 	pmic_base = chip->regmap;
