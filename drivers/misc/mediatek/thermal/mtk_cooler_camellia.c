@@ -19,6 +19,7 @@
 #endif
 
 #include "mt-plat/mtk_thermal_monitor.h"
+#include "v5/inc/mtk_thermal_platform_init.h"
 #include <tscpu_settings.h>
 #include <ap_thermal_limit.h>
 
@@ -109,7 +110,7 @@ static struct thermal_cooling_device_ops mtk_cl_gpu_ops = {
 	.set_cur_state = mtk_cl_gpu_set_cur_state,
 };
 
-static int mtk_cooler_camellia_init(void)
+int mtk_cooler_camellia_init(void)
 {
 #if IS_ENABLED(CONFIG_LEDS_MTK)
 	cl_backlight_dev = mtk_thermal_cooling_device_register("mtk-cl-backlight",
@@ -124,7 +125,7 @@ static int mtk_cooler_camellia_init(void)
 	return 0;
 }
 
-static void mtk_cooler_camellia_exit(void)
+void mtk_cooler_camellia_exit(void)
 {
 #if IS_ENABLED(CONFIG_LEDS_MTK)
 	if (cl_backlight_dev) {
