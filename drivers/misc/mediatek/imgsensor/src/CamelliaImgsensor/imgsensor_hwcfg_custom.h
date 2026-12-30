@@ -19,7 +19,7 @@
 #include "kd_imgsensor_errcode.h"
 #include "kd_camera_typedef.h"
 #include "mclk/mclk.h"
-#include "regulator/regulator.h"
+#include "../common/v1_1/camera_hw/regulator/regulator.h"
 #include "gpio/gpio.h"
 #include <soc/camellia/system/camellia_project.h>
 int register_device_proc(char *name, char *version, char *vendor);

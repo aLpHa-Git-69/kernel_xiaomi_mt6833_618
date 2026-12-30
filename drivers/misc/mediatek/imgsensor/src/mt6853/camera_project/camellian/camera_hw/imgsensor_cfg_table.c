@@ -14,7 +14,7 @@
 #include "kd_imgsensor.h"
 
 #include "mclk/mclk.h"
-#include "regulator/regulator.h"
+#include "../../../../common/v1_1/camera_hw/regulator/regulator.h"
 #include "gpio/gpio.h"
 
 #include "imgsensor_hw.h"
