@@ -2,7 +2,7 @@
 
 #include <linux/cpufreq.h>
 #include <linux/device.h>
-#include <linux/mtk_disp_notify.h>
+#include "mtk_disp_notify.h"
 #include <linux/pm_qos.h>
 #include <linux/thermal.h>
 
