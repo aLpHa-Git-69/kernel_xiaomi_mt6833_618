@@ -2476,7 +2476,9 @@ static int imgsensor_probe(struct platform_device *pplatform_device)
 
 	phw->common.pplatform_device = pplatform_device;
 /* N17 code for HQ-293742 by miaozhongshu at 2023/05/08 start */
+#ifndef CAMELLIA_SMARTLDO
 	smartldo_i2c_create();
+#endif
 /* N17 code for HQ-293742 by miaozhongshu at 2023/05/08 end */
 	imgsensor_hw_init(phw);
 	imgsensor_i2c_create();
@@ -2494,7 +2496,9 @@ static void imgsensor_remove(struct platform_device *pplatform_device)
 {
 	struct IMGSENSOR *pimgsensor = &gimgsensor;
 /* N17 code for HQ-293742 by miaozhongshu at 2023/05/08 start */
+#ifndef CAMELLIA_SMARTLDO
 	smartldo_i2c_delete();
+#endif
 /* N17 code for HQ-293742 by miaozhongshu at 2023/05/08 end */
 	imgsensor_i2c_delete();
 

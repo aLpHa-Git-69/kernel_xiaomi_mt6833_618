@@ -230,3 +230,15 @@ struct IMGSENSOR_HW_POWER_SEQ platform_power_sequence[] = {
 	{NULL}
 };
 
+struct IMGSENSOR_HW_CFG imgsensor_mt8781_config[] = {
+	{IMGSENSOR_SENSOR_IDX_NONE}
+};
+
+struct IMGSENSOR_HW_POWER_SEQ platform_power_sequence_for_mipi_switch[] = {
+	{NULL}
+};
+
+struct IMGSENSOR_HW_POWER_SEQ platform_power_sequence_for_mt6833[] = {
+	{NULL}
+};
+
