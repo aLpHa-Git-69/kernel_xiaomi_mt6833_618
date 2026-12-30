@@ -1,0 +1,108 @@
+name: Build Moonstone 6.18 (camellia)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [moonstone-6.18]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: moonstone-618-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build Moonstone 6.18
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Install build dependencies
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends \
+            bc bison build-essential ccache cpio flex libelf-dev libssl-dev \
+            clang lld llvm python3 zip unzip curl git device-tree-compiler \
+            kmod e2fsprogs
+          clang --version
+          ld.lld --version
+
+      - name: Checkout Moonstone 6.18 tree
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          submodules: false
+
+      - name: Restore ccache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.ccache
+          key: moonstone-618-ccache-${{ github.sha }}
+          restore-keys: |
+            moonstone-618-ccache-
+
+      - name: Build Moonstone 6.18 kernel & modules
+        id: compile
+        env:
+          USE_CCACHE: '1'
+          CCACHE_DIR: /home/runner/.ccache
+          CCACHE_BASEDIR: ${{ github.workspace }}
+          CCACHE_MAXSIZE: 4G
+          CCACHE_COMPRESS: '1'
+          CCACHE_COMPRESSLEVEL: '1'
+          CCACHE_SLOPPINESS: time_macros,file_macro
+          CCACHE_COMPILERCHECK: string:ubuntu2404-clang
+        run: |
+          ccache -z
+          bash camellia/build.sh
+
+      - name: Save ccache (even on partial builds)
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.ccache
+          key: moonstone-618-ccache-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Stage DLKM prebuilts, ext4 images & AnyKernel3 zip
+        run: bash camellia/stage.sh
+
+      - name: Upload Moonstone AnyKernel3 zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: Moonstone-6.18-camellia-AnyKernel3
+          path: out/Moonstone-*-AnyKernel3.zip
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload DLKM ext4 images (fastbootd)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Moonstone-6.18-camellia-dlkm-images
+          path: |
+            out/images/system_dlkm.img
+            out/images/vendor_dlkm.img
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload LineageOS device_xiaomi_camellia-kernel prebuilts
+        uses: actions/upload-artifact@v4
+        with:
+          name: device_xiaomi_camellia-kernel
+          path: out/camellia-kernel/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload build logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: moonstone-618-build-logs
+          include-hidden-files: true
+          path: |
+            out/logs/*.log
+            out/build/.config
+          if-no-files-found: ignore
+          retention-days: 7
