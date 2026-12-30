@@ -1983,6 +1983,7 @@ static int __init thermal_monitor_init(void)
 		mtkcooler_bcct_late_init();
 #endif
 		mtk_cooler_cam_init();
+		mtk_cooler_camellia_init();
 		mtk_cooler_mutt_init();
 		mtk_cooler_sysrst_init();
 		mtk_cooler_VR_FPS_init();
@@ -2032,6 +2033,7 @@ static void __exit thermal_monitor_exit(void)
 	mtk_cooler_dtm_exit();
 	mtk_cooler_bcct_exit();
 	mtk_cooler_cam_exit();
+	mtk_cooler_camellia_exit();
 	mtk_cooler_mutt_exit();
 	mtk_cooler_sysrst_exit();
 	mtk_cooler_VR_FPS_exit();
