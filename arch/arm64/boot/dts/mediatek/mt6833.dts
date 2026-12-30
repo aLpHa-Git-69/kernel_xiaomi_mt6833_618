@@ -162,8 +162,8 @@
 			opp-microvolt = <975000>;
 		};
 		opp15 {
-			opp-hz = /bits/ 64 <2106000000>;
-			opp-microvolt = <1025000>;
+			opp-hz = /bits/ 64 <2000000000>;
+			opp-microvolt = <1000000>;
 		};
 	};
 
@@ -231,8 +231,8 @@
 			opp-microvolt = <1018750>;
 		};
 		opp15 {
-			opp-hz = /bits/ 64 <2314000000>;
-			opp-microvolt = <1075000>;
+			opp-hz = /bits/ 64 <2203000000>;
+			opp-microvolt = <1050000>;
 		};
 	};
 
@@ -4382,44 +4382,44 @@ gpufreq: gpufreq {
 	gpu_mali_opp: opp-table0 {
 		compatible = "operating-points-v2";
 		opp00 {
-			opp-hz = /bits/ 64 <1200000000>;
-			opp-microvolt = <950000>;
-		};
-		opp01 {
-			opp-hz = /bits/ 64 <1175000000>;
-			opp-microvolt = <931250>;
-		};
-		opp02 {
-			opp-hz = /bits/ 64 <1150000000>;
-			opp-microvolt = <912500>;
-		};
-		opp03 {
-			opp-hz = /bits/ 64 <1125000000>;
-			opp-microvolt = <893750>;
-		};
-		opp04 {
-			opp-hz = /bits/ 64 <1100000000>;
-			opp-microvolt = <875000>;
-		};
-		opp05 {
-			opp-hz = /bits/ 64 <1080000000>;
-			opp-microvolt = <862500>;
-		};
-		opp06 {
 			opp-hz = /bits/ 64 <1068000000>;
 			opp-microvolt = <850000>;
 		};
-		opp07 {
+		opp01 {
+			opp-hz = /bits/ 64 <1059000000>;
+			opp-microvolt = <843750>;
+		};
+		opp02 {
+			opp-hz = /bits/ 64 <1051000000>;
+			opp-microvolt = <837500>;
+		};
+		opp03 {
 			opp-hz = /bits/ 64 <1042000000>;
 			opp-microvolt = <831250>;
 		};
-		opp08 {
+		opp04 {
+			opp-hz = /bits/ 64 <1034000000>;
+			opp-microvolt = <825000>;
+		};
+		opp05 {
 			opp-hz = /bits/ 64 <1025000000>;
 			opp-microvolt = <818750>;
 		};
-		opp09 {
+		opp06 {
+			opp-hz = /bits/ 64 <1017000000>;
+			opp-microvolt = <812500>;
+		};
+		opp07 {
+			opp-hz = /bits/ 64 <1008000000>;
+			opp-microvolt = <806250>;
+		};
+		opp08 {
 			opp-hz = /bits/ 64 <1000000000>;
 			opp-microvolt = <800000>;
+		};
+		opp09 {
+			opp-hz = /bits/ 64 <985000000>;
+			opp-microvolt = <793750>;
 		};
 		opp10 {
 			opp-hz = /bits/ 64 <970000000>;

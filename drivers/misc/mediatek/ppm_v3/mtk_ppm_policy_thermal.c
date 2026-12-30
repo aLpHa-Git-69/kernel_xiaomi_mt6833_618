@@ -44,10 +44,6 @@ void mt_ppm_cpu_thermal_protect(unsigned int limited_power)
 		goto end;
 	}
 
-	/* Keep a 1400 mW minimum budget when ATM throttles so CPUs stay responsive. */
-	if (limited_power && limited_power < 1400)
-		limited_power = 1400;
-
 	thermal_policy.req.power_budget = limited_power;
 	thermal_policy.is_activated = (limited_power) ? true : false;
 	ppm_unlock(&thermal_policy.lock);

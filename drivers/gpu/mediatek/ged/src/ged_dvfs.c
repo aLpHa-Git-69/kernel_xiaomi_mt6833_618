@@ -177,7 +177,7 @@ static int g_VsyncOffsetLevel;
 
 static int g_probe_pid = GED_NO_UM_SERVICE;
 
-#define DEFAULT_DVFS_STEP_MODE 0x104 /* ultra high/low step: 4/1 */
+#define DEFAULT_DVFS_STEP_MODE 0x103 /* ultra high/low step: 3/1 */
 unsigned int dvfs_step_mode = DEFAULT_DVFS_STEP_MODE;
 static int init;
 

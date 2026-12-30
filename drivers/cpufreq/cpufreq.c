@@ -779,27 +779,7 @@ static ssize_t store_##file_name					\
 }
 
 store_one(scaling_min_freq, min);
-
-static ssize_t store_scaling_max_freq
-(struct cpufreq_policy *policy, const char *buf, size_t count)
-{
-	unsigned long val;
-	int ret;
-
-	ret = kstrtoul(buf, 0, &val);
-	if (ret)
-		return ret;
-
-	/*
-	 * Vendor PowerHAL (powerhint.json) writes stock 2.0/2.4 GHz ceilings
-	 * to scaling_max_freq; promote those to the policy's overclocked max.
-	 */
-	if (val < policy->cpuinfo.max_freq && (val == 2000000 || val == 2400000))
-		val = policy->cpuinfo.max_freq;
-
-	ret = freq_qos_update_request(policy->max_freq_req, val);
-	return ret >= 0 ? count : ret;
-}
+store_one(scaling_max_freq, max);
 
 /*
  * show_cpuinfo_cur_freq - current CPU frequency as detected by hardware

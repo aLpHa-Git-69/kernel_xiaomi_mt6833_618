@@ -12,10 +12,10 @@
 static unsigned int FY_6833Tbl[NR_FREQ * NR_MT_CPU_DVFS][ARRAY_COL_SIZE] = {
 	/* Freq, Vproc, post_div, clk_div */
 	/* LL */
-	{ 2106, 100, 1, 1 },
 	{ 2000, 96, 1, 1 },
 	{ 1916, 92, 1, 1 },
 	{ 1812, 87, 1, 1 },
+	{ 1750, 84, 1, 1 },
 	{ 1645, 79, 2, 1 },
 	{ 1500, 72, 2, 1 },
 	{ 1390, 68, 2, 1 },
@@ -30,12 +30,12 @@ static unsigned int FY_6833Tbl[NR_FREQ * NR_MT_CPU_DVFS][ARRAY_COL_SIZE] = {
 	{ 500, 40, 4, 1 },
 
 	/* L */
-	{ 2314, 108, 1, 1 },
 	{ 2203, 104, 1, 1 },
 	{ 2087, 99, 1, 1 },
 	{ 1995, 95, 1, 1 },
 	{ 1903, 91, 1, 1 },
 	{ 1788, 86, 1, 1 },
+	{ 1719, 83, 1, 1 },
 	{ 1650, 80, 2, 1 },
 	{ 1534, 75, 2, 1 },
 	{ 1418, 70, 2, 1 },
@@ -48,7 +48,6 @@ static unsigned int FY_6833Tbl[NR_FREQ * NR_MT_CPU_DVFS][ARRAY_COL_SIZE] = {
 	{ 725, 40, 4, 1 },
 
 	/* CCI */
-	{ 1612, 100, 2, 1 },
 	{ 1540, 96, 2, 1 },
 	{ 1458, 92, 2, 1 },
 	{ 1360, 87, 2, 1 },
@@ -63,6 +62,7 @@ static unsigned int FY_6833Tbl[NR_FREQ * NR_MT_CPU_DVFS][ARRAY_COL_SIZE] = {
 	{ 675, 52, 4, 1 },
 	{ 618, 49, 4, 1 },
 	{ 562, 46, 4, 1 },
+	{ 506, 43, 4, 1 },
 	{ 450, 40, 4, 1 },
 };
 
@@ -126,10 +126,10 @@ static unsigned int MT6833_B20GTbl[NR_FREQ * NR_MT_CPU_DVFS][ARRAY_COL_SIZE] = {
 static unsigned int MT6833_B24GTbl[NR_FREQ * NR_MT_CPU_DVFS][ARRAY_COL_SIZE] = {
 	/* Freq, Vproc, post_div, clk_div */
 	/* LL */
-	{ 2106, 100, 1, 1 },
 	{ 2000, 96, 1, 1 },
 	{ 1916, 92, 1, 1 },
 	{ 1812, 87, 1, 1 },
+	{ 1750, 84, 1, 1 },
 	{ 1645, 79, 2, 1 },
 	{ 1500, 72, 2, 1 },
 	{ 1393, 68, 2, 1 },
@@ -144,12 +144,12 @@ static unsigned int MT6833_B24GTbl[NR_FREQ * NR_MT_CPU_DVFS][ARRAY_COL_SIZE] = {
 	{ 500, 40, 4, 1 },
 
 	/* L */
-	{ 2522, 108, 1, 1 },
 	{ 2400, 104, 1, 1 },
 	{ 2306, 101, 1, 1 },
 	{ 2203, 98, 1, 1 },
 	{ 2118, 95, 1, 1 },
 	{ 1993, 91, 1, 1 },
+	{ 1837, 86, 1, 1 },
 	{ 1650, 80, 2, 1 },
 	{ 1534, 75, 2, 1 },
 	{ 1418, 70, 2, 1 },
@@ -162,8 +162,7 @@ static unsigned int MT6833_B24GTbl[NR_FREQ * NR_MT_CPU_DVFS][ARRAY_COL_SIZE] = {
 	{ 725, 40, 4, 1 },
 
 	/* CCI */
-	{ 1690, 100, 1, 1 },
-	{ 1600, 96, 2, 1 },
+	{ 1600, 96, 1, 1 },
 	{ 1531, 93, 2, 1 },
 	{ 1370, 86, 2, 1 },
 	{ 1210, 79, 2, 1 },
@@ -177,6 +176,7 @@ static unsigned int MT6833_B24GTbl[NR_FREQ * NR_MT_CPU_DVFS][ARRAY_COL_SIZE] = {
 	{ 600, 48, 4, 1 },
 	{ 562, 46, 4, 1 },
 	{ 525, 44, 4, 1 },
+	{ 487, 42, 4, 1 },
 	{ 450, 40, 4, 1 },
 };
 

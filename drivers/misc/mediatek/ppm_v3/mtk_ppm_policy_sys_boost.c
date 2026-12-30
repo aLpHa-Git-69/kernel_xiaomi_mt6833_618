@@ -237,14 +237,6 @@ void mt_ppm_sysboost_set_freq_limit(enum ppm_sysboost_user user,
 		return;
 	}
 
-	/*
-	 * Do not let userspace XM_THERM silently clamp overclocked clusters
-	 * below their max OPP at normal temperatures; thermal safety is
-	 * enforced by PPM_POLICY_THERMAL and tzcpu hardware trips.
-	 */
-	if (user == BOOST_BY_XM_THERMAL)
-		max_freq = -1;
-
 	ppm_info("sys boost by %s: cluster %d min/max freq = %d/%d\n",
 		sysboost_data[user].user_name, cluster, min_freq, max_freq);
 
