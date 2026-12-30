@@ -38,7 +38,7 @@
 #include <linux/of_gpio.h>
 #include <linux/of_irq.h>
 #include <linux/string.h>
-#include <linux/mtk_disp_notify.h>
+#include "mtk_disp_notify.h"
 #if 0
 #include <linux/notifier.h>
 #include <linux/fb.h>

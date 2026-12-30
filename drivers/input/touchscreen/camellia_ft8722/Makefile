@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0
 LINUXINCLUDE := $(DEVCIE_MODULES_INCLUDE) $(LINUXINCLUDE)
-ccflags-y += -I$(srctree)/$(src) -I$(srctree)/$(src)/include -I$(srctree)/$(src)/focaltech_test
+ccflags-y += -I$(src) -I$(src)/include -I$(src)/focaltech_test
+ccflags-y += -I$(DEVICE_MODULES_PATH)/drivers/gpu/drm/mediatek/mediatek_v2
 ccflags-y += -DCONFIG_TOUCHSCREEN_XIAOMI_TOUCHFEATURE
 obj-m += camellia-ft8722-ts.o
 camellia-ft8722-ts-objs := focaltech_core.o focaltech_ex_fun.o focaltech_ex_mode.o \

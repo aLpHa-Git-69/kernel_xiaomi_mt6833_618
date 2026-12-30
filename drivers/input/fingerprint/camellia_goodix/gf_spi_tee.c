@@ -7,7 +7,7 @@
 #include <linux/mutex.h>
 #include <linux/io.h>
 #include <linux/gpio.h>
-#include <linux/mtk_disp_notify.h>
+#include "mtk_disp_notify.h"
 #include <linux/interrupt.h>
 #include <linux/types.h>
 #include <linux/module.h>

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-2.0
 LINUXINCLUDE := $(DEVCIE_MODULES_INCLUDE) $(LINUXINCLUDE)
-ccflags-y += -I$(srctree)/$(src)/inc -I$(srctree)/$(src)/common/lc898122af -I$(srctree)/$(src)/common/dw9800waf -I$(srctree)/$(src)/common/lc898212xdaf/inc -I$(srctree)/$(src)/common/bu63169af/inc
+ccflags-y += -I$(src)/inc -I$(src)/common/lc898122af -I$(src)/common/dw9800waf -I$(src)/common/lc898212xdaf/inc -I$(src)/common/bu63169af/inc
 ccflags-y += -I$(DEVICE_MODULES_PATH)/drivers/misc/mediatek/include -I$(DEVICE_MODULES_PATH)/drivers/misc/mediatek/include/mt-plat
 ccflags-y += -DCONFIG_ARCH_MTK_PROJECT=\"camellian\"
 obj-m += camellia_main_lens.o

@@ -109,13 +109,11 @@ static struct thermal_cooling_device_ops mtk_cl_gpu_ops = {
 	.set_cur_state = mtk_cl_gpu_set_cur_state,
 };
 
-int mtk_cooler_camellia_init(void)
+static int mtk_cooler_camellia_init(void)
 {
 #if IS_ENABLED(CONFIG_LEDS_MTK)
 	cl_backlight_dev = mtk_thermal_cooling_device_register("mtk-cl-backlight",
 		(void *)&g_backlight_id, &mtk_cl_backlight_ops);
-	if (!IS_ERR_OR_NULL(cl_backlight_dev))
-		cl_backlight_dev->clamp_cur_state = true;
 #endif
 	if (apthermolmt_register_user(&ap_cl_gpu, ap_cl_gpu_log) < 0)
 		mtk_cooler_camellia_dprintk("no apthermolmt slot for gpu\n");
@@ -126,7 +124,7 @@ int mtk_cooler_camellia_init(void)
 	return 0;
 }
 
-void mtk_cooler_camellia_exit(void)
+static void mtk_cooler_camellia_exit(void)
 {
 #if IS_ENABLED(CONFIG_LEDS_MTK)
 	if (cl_backlight_dev) {
