@@ -5,3 +5,4 @@ LINUXINCLUDE := $(DEVCIE_MODULES_INCLUDE) $(LINUXINCLUDE)
 
 obj-y   += vcm/
 obj-y   += tof/
+obj-$(CONFIG_DRM_PANEL_CAMELLIA) += camellia_main/

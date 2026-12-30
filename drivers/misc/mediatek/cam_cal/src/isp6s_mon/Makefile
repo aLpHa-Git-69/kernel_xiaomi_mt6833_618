@@ -1,5 +1,5 @@
-LINUXINCLUDE := $(DEVCIE_MODULES_INCLUDE) $(LINUXINCLUDE)
 # SPDX-License-Identifier: GPL-2.0
+LINUXINCLUDE := $(DEVCIE_MODULES_INCLUDE) $(LINUXINCLUDE)
 
 MTK_PLATFORM := isp6s_mon
 MTK_CUSTOM_PATH := $(DEVICE_MODULES_PATH)/drivers/misc/mediatek
@@ -25,4 +25,5 @@ $(MTK_PLATFORM_KO)-objs += ../common/$(COMMON_VERSION)/eeprom_utils.o
 
 # Platform code
 $(MTK_PLATFORM_KO)-objs += eeprom_i2c_custom_driver.o
+$(MTK_PLATFORM_KO)-objs += otp_insensor_dev.o
 $(MTK_PLATFORM_KO)-objs += cam_cal_list.o

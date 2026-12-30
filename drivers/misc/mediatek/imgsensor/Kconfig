@@ -139,4 +139,9 @@ config MTK_V4L2_IMGSENSOR
 	  To compile this driver as a module, choose M here: the
 	  module wll be called imgsensor.
 
+config MACH_CAMERA_MT6833
+	bool "MACH_CAMERA_MT6833 for MT6833 camellia"
+	help
+	  Select camellia MT6833 ISP6S camera sensor configuration.
+
 source "drivers/misc/mediatek/imgsensor/src/Kconfig"
