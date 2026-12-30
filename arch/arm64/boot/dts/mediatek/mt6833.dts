@@ -32,6 +32,8 @@
 	#size-cells = <2>;
 
 	aliases {
+		serial0 = &apuart0;
+		serial1 = &apuart1;
 		i2c0 = &i2c0;
 		i2c1 = &i2c1;
 		i2c2 = &i2c2;
@@ -58,8 +60,9 @@
 	/* chosen */
 	chosen: chosen {
 		bootargs = "console=tty0 root=/dev/ram \
-			8250.nr_uarts=4 restrict_cma_redirect \
+			8250.nr_uarts=4 \
 			rcupdate.rcu_expedited=1 \
+			restrict_cma_redirect \
 			vmalloc=400M swiotlb=noforce \
 			firmware_class.path=/vendor/firmware \
 			androidboot.hardware=mt6833 \
@@ -241,6 +244,7 @@
 		#size-cells = <0>;
 
 		cpu0: cpu@000 {
+			#cooling-cells = <2>;
 			device_type = "cpu";
 			compatible = "arm,cortex-a55";
 			reg = <0x0000>;
@@ -254,6 +258,7 @@
 		};
 
 		cpu1: cpu@001 {
+			#cooling-cells = <2>;
 			device_type = "cpu";
 			compatible = "arm,cortex-a55";
 			reg = <0x0100>;
@@ -267,6 +272,7 @@
 		};
 
 		cpu2: cpu@002 {
+			#cooling-cells = <2>;
 			device_type = "cpu";
 			compatible = "arm,cortex-a55";
 			reg = <0x0200>;
@@ -280,6 +286,7 @@
 		};
 
 		cpu3: cpu@003 {
+			#cooling-cells = <2>;
 			device_type = "cpu";
 			compatible = "arm,cortex-a55";
 			reg = <0x0300>;
@@ -293,6 +300,7 @@
 		};
 
 		cpu4: cpu@004 {
+			#cooling-cells = <2>;
 			device_type = "cpu";
 			compatible = "arm,cortex-a55";
 			reg = <0x0400>;
@@ -306,6 +314,7 @@
 		};
 
 		cpu5: cpu@005 {
+			#cooling-cells = <2>;
 			device_type = "cpu";
 			compatible = "arm,cortex-a55";
 			reg = <0x0500>;
@@ -319,6 +328,7 @@
 		};
 
 		cpu6: cpu@100 {
+			#cooling-cells = <2>;
 			device_type = "cpu";
 			compatible = "arm,cortex-a76";
 			reg = <0x0600>;
@@ -332,6 +342,7 @@
 		};
 
 		cpu7: cpu@101 {
+			#cooling-cells = <2>;
 			device_type = "cpu";
 			compatible = "arm,cortex-a76";
 			reg = <0x0700>;
@@ -510,7 +521,7 @@
 		reserve-memory-scp_share {  /* TODO: remove after lk2 ready */
 			compatible = "mediatek,reserve-memory-scp_share";
 			no-map;
-			size = <0 0x00420000>; /*3MB + 128K share mem size */
+			size = <0 0x003A0000>; /*3MB + 128K share mem size */
 			alignment = <0 0x1000000>;
 			alloc-ranges = <0 0x50000000 0 0x40000000>;
 		};
@@ -556,10 +567,10 @@
 
 	memory_ssmr_features: memory-ssmr-features {
 		compatible = "mediatek,memory-ssmr-features";
-		svp-region-based-size = <0 0x10000000>;
-		tui-size = <0 0x0>;
-		wfd-region-based-size = <0 0x0>;
-		prot-region-based-size = <0 0x0>;
+		svp-region-based-size = <0 0x18000000>;
+		tui-size = <0 0x4000000>;
+		wfd-region-based-size = <0 0x4000000>;
+		prot-region-based-size = <0 0x8000000>;
 	};
 
 	ssmr {
@@ -719,7 +730,7 @@
 		 */
 	};
 
-	soc {
+	soc: soc {
 		#address-cells = <2>;
 		#size-cells = <2>;
 		compatible = "simple-bus";
@@ -1487,6 +1498,10 @@
 			compatible = "mediatek,reserved";
 			reg = <0 0x1f00e000 0 0x1000>;
 		};
+		//harshit.agarwal@BSP. Add for fanli build error
+		irq_nfc: irq_nfc {
+			compatible = "mediatek,irq_nfc-eint";
+		};
 
 		disp_smi_2x1_sub_common_u0: disp-smi-2x1-sub-comm0@1401b000 {
 			compatible = "mediatek,mt6833-smi-common",
@@ -2036,6 +2051,20 @@
 			trusted-mem-type = <1>;
 			region-heap-align-name = "mtk_prot_region-aligned";
 			iommus = <&iommu0 M4U_PORT_L0_DISP_POSTMASK0>;
+		};
+
+		mtkheap_page_svp: mtkheap-page-svp {
+			compatible = "mediatek,dmaheap-mtk-sec-page";
+			heap-name = "mtk_svp_page-uncached";
+			trusted-mem-type = <9>;
+			status = "disabled";
+		};
+
+		mtkheap_page_wfd: mtkheap-page-wfd {
+			compatible = "mediatek,dmaheap-mtk-sec-page";
+			heap-name = "mtk_wfd_page-uncached";
+			trusted-mem-type = <11>;
+			status = "disabled";
 		};
 
 		mtkheap_region_svp: mtkheap-region-svp {
@@ -2635,14 +2664,6 @@
 		#clock-cells = <1>;
 	};
 
-/* N17 code for HQ-291671 by yangjinhao at 2023/05/08 start */
-	irtx_pwm:irtx_pwm {
-			compatible = "mediatek,irtx-pwm";
-			pwm-ch = <1>;
-			pwm-data-invert = <0>;
-			//pwm-supply = "vio28";
-	};
-/* N17 code for HQ-291671 by yangjinhao at 2023/05/08 end */
 	atf_logger: atf_logger {
 		compatible = "mediatek,atf_logger";
 	};
@@ -2941,11 +2962,6 @@
 	};
 
 	subpmic_pmu_eint:subpmic_pmu_eint {
-	};
-
-	xm_chg_dfs: xm_chg_dfs {
-		compatible = "xiaomi,xm-chg-dfs";
-		status = "okay";
 	};
 
 	btif@1100c000 {
@@ -3291,12 +3307,6 @@
 	md1_sim2_hot_plug_eint:MD1-SIM2-HOT-PLUG-EINT {
 	};
 
-/* N17 code for HQ-292079 by yangjinhao at 2023/04/25 start */
-	swtp: swtp {
-		compatible = "mediatek, swtp-eint";
-		swtp-gpio = <&pio 45 0>;
-	};
-/* N17 code for HQ-292079 by yangjinhao at 2023/04/25 end */
 	watchdog: watchdog@10007000 {
 		compatible = "mediatek,mt6833-wdt",
 				"mediatek,mt6589-wdt",
@@ -3315,6 +3325,12 @@
 			mode-ddr-reserve = <BOOT_DDR_RSVD>;
 			mode-meta = <BOOT_META>;
 			mode-rpmbpk = <BOOT_RPMBPK>;
+			mode-kernel = <BOOT_KERNEL>;
+			mode-sau = <BOOT_SAU>;
+			mode-silence = <BOOT_SILENCE>;
+			mode-sblmemtest = <BOOT_AGINGTEST>;
+			mode-ftm = <BOOT_FACTORY>;
+			mode-edl = <BOOT_EDL>;
 		};
 	};
 
@@ -3397,8 +3413,7 @@
 	};
 
 	goodix_fp: fingerprint {
-		compatible = "mediatek,fpc1022_irq","mediatek,goodix-fp";
-		status = "okay";
+		compatible = "mediatek,goodix-fp";
 	};
 
 	emicen: emicen@10219000 {
@@ -3595,6 +3610,24 @@
 	touch:touch {
 		compatible = "goodix,touch";
 	};
+        //#ifdef CAMELLIA_FEATURE_FINGERPRINT
+ 	camellia_fp_common:camellia_fp_common { //Slave driver and CS ID
+ 		compatible = "camellia,fp_common"; //Manufacture, and Model
+ 	};
+ 	silead_fp: silead_fp {
+ 		status        = "ok";
+ 		compatible = "sil,silead_fp-pins";
+ 	};
+        //#endif /* CAMELLIA_FEATURE_FINGERPRINT */
+        //#ifdef CAMELLIA_FEATURE_BOOT_SECURITY
+        camellia_secure_common:camellia_secure_common {
+                compatible = "camellia,secure_common";
+                camellia,sec_reg_num = <0>;
+                camellia,sec_en_anti_reg = <0>;
+                camellia,sec_override1_reg = <0>;
+                camellia,override1_en_value = <0>;
+        };
+        //#endif /* CAMELLIA_FEATURE_BOOT_SECURITY */
 
 	/* Microtrust SW IRQ number 85(117) ~ 90(122) */
 	utos: utos {
@@ -3812,6 +3845,8 @@
 
 		core-0 = "enable";
 		scp-sram-size = <0x000c0000>;
+		core_0 = "enable";
+		scp_sramSize = <0x000c0000>;
 		core-nums = <1>;	/* core number */
 		twohart = <1>;		/* two hart arch */
 
@@ -3884,7 +3919,7 @@
 		/* feature ID, size, alignment */
 		scp-mem-tbl =
 		< 0 0x0      0x0>,      /* secure dump, its size is in secure_dump_size */
-		< 1 0xCA700  0x0>,  /* vow, 297KB (2 model size)*/
+		< 1 0x4E300  0x0>,  /* vow, 297KB (2 model size)*/
 		< 2 0x100000 0x0>, /* ensor main, 1 MB */
 		< 3 0x180000 0x0>, /* logger, 1.5 MB */
 		< 4 0x19000  0x0>,  /* audio, 100 KB */
@@ -3942,7 +3977,7 @@
 
 	scp_dvfs {
 		compatible = "mediatek,scp-dvfs";
-		scp-dvfs-disable = <0>;
+		scp-dvfs-disable = <0>; /* 0: enable, 1: disable */
 		clocks =
 			<&topckgen_clk CLK_TOP_SCP_SEL>,
 			<&topckgen_clk CLK_TOP_TCK_26M_MX9>,
@@ -3979,6 +4014,8 @@
 		scp-cores = <1>;
 		pmic = <&pmic>;
 		dvfsrc-vscp-supply = <&dvfsrc_vscp>;
+		sshub-vcore-supply = <&mt6359p_vcore_sshub_reg>;
+		sshub-vsram-supply = <&mt6359p_vsram_others_sshub_ldo>;
 
 		do-ulposc-cali;
 		fmeter-clksys = <&topckgen_clk>;
@@ -4004,8 +4041,9 @@
 			<0x5ea940	0x2900		0x41>;
 		clk-dbg-ver = "v1";
 		ccf-fmeter-support;
+		secure_access = "disable"; /* enable: need to secure access scp */
 		legacy-support-v1;
-		scp-dvfs-flag = "enable";
+		scp-dvfs-flag = "enable"; /* enable/disable */
 
 	};
 
@@ -4063,10 +4101,6 @@
 			"mbox4";
 	};
 
-/*N17 HQ-291635 adb bringup by miaozhichao at 2023/4/18 start*/
-	tcpc_pd: tcpc_pd {
-	};
-/*N17 HQ-291635 adb bringup by miaozhichao at 2023/4/18 end*/
 	imp_iic_wrap_c_clk: syscon@11007000 {
 		compatible = "mediatek,mt6833-imp_iic_wrap_c", "syscon";
 		reg = <0 0x11007000 0 0x1000>;
@@ -4094,7 +4128,17 @@
 	camera_af_hw_node: camera_af_hw_node {
 		compatible = "mediatek,camera_af_lens";
 	};
-
+	
+/* camera gpio regulator*/
+	cam1_vcama:gpio-fixed {
+		compatible = "regulator-fixed";
+		regulator-name = "vcama_gpio_regulator";
+		regulator-min-microvolt = <2800000>;
+		regulator-max-microvolt = <2800000>;
+		gpio = <&pio 92 0x0>;
+		enable-active-high;
+		status = "okay";
+	};
 
 
 	pmic_temp: pmic_temp {
@@ -4205,31 +4249,22 @@
 		clock-names = "therm-main";
 	};
 
-	tboard_thermistor0: thermal-sensor0 {
-		compatible = "mediatek,mtboard-thermistor0";
+	tboard_thermistor1: thermal-sensor1 {
+		compatible = "mediatek,mtboard-thermistor1";
 		io-channels = <&auxadc 0>;
 		io-channel-names = "thermistor-ch0";
 	};
 
-	/* RF PA */
-	tboard_thermistor1: thermal-sensor1 {
-		compatible = "mediatek,mtboard-thermistor1";
+	tboard_thermistor2: thermal-sensor2 {
+		compatible = "mediatek,mtboard-thermistor2";
 		io-channels = <&auxadc 1>;
 		io-channel-names = "thermistor-ch1";
 	};
 
-	/* Chargerpump */
-	tboard_thermistor2: thermal-sensor2 {
-		compatible = "mediatek,mtboard-thermistor2";
-		io-channels = <&auxadc 2>;
-		io-channel-names = "thermistor-ch2";
-	};
-
-	/* main board-AP */
 	tboard_thermistor3: thermal-sensor3 {
 		compatible = "mediatek,mtboard-thermistor3";
-		io-channels = <&auxadc 3>;
-		io-channel-names = "thermistor-ch3";
+		io-channels = <&auxadc 2>;
+		io-channel-names = "thermistor-ch2";
 	};
 
 	thermal_ipi_legacy: thermal_ipi_legacy {
@@ -5146,6 +5181,12 @@ gpufreq: gpufreq {
 		pwmsrcclk = <&infracfg_ao_clk>;
 	};
 
+	irtx_pwm: irtx_pwm {
+		compatible = "mediatek,irtx-pwm";
+		pwm_ch = <1>;
+		pwm_data_invert = <0>;
+	};
+
 	spi0: spi0@1100a000 {
 		compatible = "mediatek,mt6765-spi";
 		mediatek,pad-select = <0>;
@@ -5252,15 +5293,11 @@ gpufreq: gpufreq {
 		/* reserved for overlay by odm */
 	};
 
-	regulator_vibrator: regulator-vibrator {
+	regulator_vibrator: regulator_vibrator {
 		compatible = "regulator-vibrator";
 		label = "vibrator";
-		min-volt = <3000000>;
-		max-volt = <3000000>;
-		/* the lowest vmax level: gold's motor barely turns below this in short pulses */
-		vmax-min-volt = <2000000>;
-		/* Android's short fallback effects peak for 10 ms, too short for the motor */
-		vmax-top-min-ms = <45>;
+		min-volt = <2800000>;
+		max-volt = <3500000>;
 		vib-supply = <&mt6359p_vibr_reg>;
 		};
 
@@ -5696,7 +5733,7 @@ gpufreq: gpufreq {
 		ccorr-num-per-pipe = <1>;
 		ccorr-linear-per-pipe = <0x01>;
 		ccorr-prim-force-linear = <0x0>;
-		ccorr-linear = <0>;
+		ccorr-linear = <1>;
 		doze-bypass = <0x10001>;
 	};
 
@@ -5796,6 +5833,10 @@ gpufreq: gpufreq {
 		compatible = "mediatek, dsi_te-eint";
 		status = "disabled";
 	};
+    
+    bdgsupport: bdgsupport {
+        compatible = "mediatek,disp,6382,bdg";
+    };
 
 	mt6382_nfc: mt6382_nfc {
 		compatible = "mediatek, mt6382_nfc-eint";
@@ -5808,7 +5849,7 @@ gpufreq: gpufreq {
 	mt6382_eint: mt6382_eint {
 		compatible = "mediatek, mt6382_eint";
 		interrupt-parent = <&pio>;
-		interrupts = <11 IRQ_TYPE_LEVEL_HIGH 11 0>;
+		interrupts = <5 IRQ_TYPE_LEVEL_HIGH 5 0>;
 		status = "okay";
 	};
 
@@ -5827,15 +5868,18 @@ gpufreq: gpufreq {
 		iommus = <&iommu0 M4U_PORT_L1_DISP_WDMA0>;
 	};
 
-	extcon_usb: extcon-usb {
+	extcon_usb: extcon_usb {
 		compatible = "mediatek,extcon-usb";
 		vbus-supply = <&otg_vbus>;
 		vbus-voltage = <5000000>;
 		vbus-current = <1800000>;
 		charger = <&mt6360_chg>;
 		tcpc = "type_c_port0";
-		vbus-limit-current = <0>;
 		mediatek,bypss-typec-sink = <1>;
+//#ifdef CAMELLIA_FEATURE_CHG_BASIC
+		camellia,vbus_set = <1>;
+//#endif
+
 		port {
 			usb_role: endpoint@0 {
 				remote-endpoint = <&musb_drd_switch>;
@@ -5888,13 +5932,13 @@ gpufreq: gpufreq {
 			clocks = <&clk26m>;
 			clock-names = "ref";
 			mediatek,usb-special-phy-settings;
-			mediatek,eye-vrt = <6>; /* 0~7 */
-			mediatek,eye-term = <6>; /* 0~7 */
-			mediatek,rev6 = <2>; /* 0~3 */
-			mediatek,discth = <15>; /* 0~8 */
-			mediatek,eye-vrt-host = <7>; /* 0~7 */
-			mediatek,eye-term-host = <7>; /* 0~7 */
-			mediatek,rev6-host = <2>; /* 0~3 */
+			mediatek,eye-vrt = <5>; /* 0~7 */
+			mediatek,eye-term = <5>; /* 0~7 */
+			mediatek,rev6 = <1>; /* 0~3 */
+			mediatek,discth = <0>; /* 0~8 */
+			mediatek,eye-vrt-host = <5>; /* 0~7 */
+			mediatek,eye-term-host = <5>; /* 0~7 */
+			mediatek,rev6-host = <1>; /* 0~3 */
 			mediatek,rx-sqth = <5>;
 			mediatek,rev4 = <1>;
 			#phy-cells = <1>;
@@ -5926,20 +5970,14 @@ gpufreq: gpufreq {
 		/* enable_pe_plus; */
 		enable_pd20_reset;
 		power_path_support;
-/*N17 code for HQ-291625 by miaozhichao at 2023/04/26 start*/
-		max_charger_voltage = <14500000>;
-/*N17 code for HQ-291625 by miaozhichao at 2023/04/26 end*/
+		max_charger_voltage = <6500000>;
 		fast_charge_voltage = <3000000>;
 
 		/* charging current */
 		usb_charger_current = <500000>;
 		ac_charger_current = <2050000>;
-/*N17 code for HQ-293343 by miaozhichao at 2023/5/1 start*/
-		ac_charger_input_current = <2050000>;
-/*N17 code for HQ-293343 by miaozhichao at 2023/5/1 end*/
-/*N17 code for HQ-290909 by miaozhichao at 2023/5/25 start*/
-		non_std_ac_charger_current = <1000000>;
-/*N17 code for HQ-290909 by miaozhichao at 2023/5/25 end*/
+		ac_charger_input_current = <3200000>;
+		non_std_ac_charger_current = <500000>;
 		charging_host_charger_current = <1500000>;
 		ta_ac_charger_current = <3000000>;
 		pd_charger_current = <500000>;
@@ -5953,9 +5991,7 @@ gpufreq: gpufreq {
 	pe: pe {
 		compatible = "mediatek,charger,pe";
 		gauge = <&mtk_gauge>;
-/*N17 code for HQ-291625 by miaozhichao at 2023/05/04 start*/
-		status = "disabled";
-/*N17 code for HQ-291625 by miaozhichao at 2023/05/04 end*/
+
 		ta_12v_support;
 		ta_9v_support;
 
@@ -5974,9 +6010,7 @@ gpufreq: gpufreq {
 	pe2: pe2 {
 		compatible = "mediatek,charger,pe2";
 		gauge = <&mtk_gauge>;
-/*N17 code for HQ-291625 by miaozhichao at 2023/05/04 start*/
-		status = "disabled";
-/*N17 code for HQ-291625 by miaozhichao at 2023/05/04 end*/
+
 		/* PE 2.0 */
 		pe20_ichg_level_threshold = <1000000>; /* uA */
 		ta_start_battery_soc = <0>;
@@ -6004,20 +6038,18 @@ gpufreq: gpufreq {
 	pdc: pdc {
 		compatible = "mediatek,charger,pd";
 		gauge = <&mtk_gauge>;
+
 		min_charger_voltage = <4600000>;
 		pd_vbus_low_bound = <5000000>;
-		/* N17 code for HQHW-4815 by p-xuyechen at 2023/8/15 */
-		pd_vbus_upper_bound = <9000000>;
+		pd_vbus_upper_bound = <5000000>;
 		vsys_watt = <5000000>;
 		ibus_err = <14>;
 
 		pd_stop_battery_soc = <80>;
 
 		/* single charger */
-		/* N17 code for HQHW-4815 by p-xuyechen at 2023/8/15 start */
-		sc_input_current = <2000000>;
-		sc_charger_current = <3600000>;
-		/* N17 code for HQHW-4815 by p-xuyechen at 2023/8/15 end */
+		sc_input_current = <3200000>;
+		sc_charger_current = <3000000>;
 
 		/* dual charger in series*/
 		dcs_input_current = <3200000>;
@@ -6033,9 +6065,7 @@ gpufreq: gpufreq {
 	pe4: pe4 {
 		compatible = "mediatek,charger,pe4";
 		gauge = <&mtk_gauge>;
-/*N17 code for HQ-291625 by miaozhichao at 2023/05/04 start*/
-		status = "disabled";
-/*N17 code for HQ-291625 by miaozhichao at 2023/05/04 end*/
+
 		min_charger_voltage = <4600000>;
 		pe40_stop_battery_soc = <80>;
 
@@ -6070,71 +6100,6 @@ gpufreq: gpufreq {
 		charger = <&mt6360_chg>;
 		bootmode = <&chosen>;
 	};
-/*N17 code for HQ-291625 by miaozhichao at 2023/04/26 start*/
-	pe5: pe5 {
-		compatible = "mediatek,charger,pe5";
-		gauge = <&mtk_gauge>;
-		polling_interval = <10000>;
-		ta_cv_ss_repeat_tmin = <25>;
-/*N17 code for HQ-291115 by miaozhichao at 2023/5/30 start*/
-		vbat_cv = <4510>;
-/*N17 code for HQ-291115 by miaozhichao at 2023/5/30 end*/
-		start_soc_min = <0>;
-		start_soc_max = <80>;
-		stop_soc_max = <99>;
-		vbat_max_gap = <30>;
-		start_vbat_max = <4300>;
-/*N17 code for HQ-291115 by miaozhichao at 2023/5/30 start*/
-		idvchg_term = <1000>;
-/*N17 code for HQ-291115 by miaozhichao at 2023/5/30 end*/
-		idvchg_step = <50>;
-		ita_level = <3000 2500 2000 1500>;
-		rcable_level = <250 300 375 500>;
-		ita_level_dual = <5000 3700 3400 3000>;
-		rcable_level_dual = <230 350 450 550>;
-		idvchg_ss_init = <1000>;
-		idvchg_ss_step = <250>;
-		idvchg_ss_step1 = <100>;
-		idvchg_ss_step2 = <50>;
-		idvchg_ss_step1_vbat = <4000>;
-		idvchg_ss_step2_vbat = <4200>;
-		ta_blanking = <400>;
-		swchg_aicr = <0>;
-		swchg_ichg = <1200>;
-		swchg_aicr_ss_init = <400>;
-		swchg_aicr_ss_step = <200>;
-		swchg_off_vbat = <4250>;
-		force_ta_cv_vbat = <4250>;
-/*N17 code for HQ-291115 by miaozhichao at 2023/5/30 start*/
-		chg_time_max = <10800>;
-/*N17 code for HQ-291115 by miaozhichao at 2023/5/30 end*/
-		tta_level_def = <0 0 0 0 25 50 60 70 80>;
-		tta_curlmt = <0 0 0 0 0 300 600 900 (-1)>;
-		tta_recovery_area = <3>;
-/*N17 code for HQ-291115 by miaozhichao at 2023/5/30 start*/
-		tbat_level_def = <5 5 10 15 25 35 48 58 58>;
-		tbat_curlmt = <(-1) (-1) 1800 1050 0 0 1800 (-1) (-1)>;
-		tbat_recovery_area = <3>;
-		tdvchg_level_def = <0 0 0 5 25 55 60 65 90>;
-		tdvchg_curlmt = <(-1) (-1) (-1) 50 0 50 50 100 (-1)>;
-		tdvchg_recovery_area = <3>;
-/*N17 code for HQ-291115 by miaozhichao at 2023/5/30 end*/
-		tswchg_level_def = <0 0 0 5 25 65 70 75 80>;
-		tswchg_curlmt = <(-1) (-1) (-1) 200 0 200 300 400 (-1)>;
-		tswchg_recovery_area = <3>;
-		ifod_threshold = <600>;
-		rsw_min = <20>;
-		ircmp_rbat = <40>;
-		ircmp_vclamp = <0>;
-		vta_cap_min = <6800>;
-		vta_cap_max = <11000>;
-		ita_cap_min = <1000>;
-		support_ta = "pd_adapter";
-		vbat_threshold = <4150>;
-		allow_not_check_ta_status;
-	};
-/*N17 code for HQ-291625 by miaozhichao at 2023/04/26 end*/
-
 
 	charger: charger {
 		compatible = "mediatek,charger";
@@ -6145,43 +6110,32 @@ gpufreq: gpufreq {
 
 		algorithm_name = "Basic";
 		charger_configuration= <0>;
-/*N17 code for HQ-291115 by miaozhichao at 2023/5/30 start*/
-		/* common */
-		battery_cv = <4510000>;
-/*N17 code for HQ-291115 by miaozhichao at 2023/5/30 end*/
-/*N17 code for HQ-291625 by miaozhichao at 2023/04/26 start*/
-		max_charger_voltage = <14500000>;
-/*N17 code for HQ-291625 by miaozhichao at 2023/04/26 end*/
-/*N17 code for HQ-293343 by miaozhichao at 2023/5/1 start*/
-		min_charger_voltage = <4400000>;
-/*N17 code for HQ-293343 by miaozhichao at 2023/5/1 end*/
-		/* sw jeita */
-/*N17 code for HQ-291115 by miaozhichao at 2023/5/30 start*/
-		enable_sw_jeita;
-		/*N17 code for HQ-319214 by p-xiepengfu start at 2023/8/23*/
-		disable_aicl;
-		/*N17 code for HQ-319214 by p-xiepengfu end at 2023/8/23*/
-		jeita_temp_above_t6_cv = <4100000>;//>58
-		jeita_temp_t5_to_t6_cv = <4100000>;//48-58
-/*N17 code for HQHW-4607 by miaozhichao at 2023/7/14 start*/
-		jeita_temp_t4_to_t5_cv = <4460000>;//35-48
-		jeita_temp_t3_to_t4_cv = <4460000>;//15-35
-/*N17 code for HQHW-4607 by miaozhichao at 2023/7/14 end*/
-		jeita_temp_t2_to_t3_cv = <4480000>;//10-15
-		jeita_temp_t1_to_t2_cv = <4480000>;//5-10
-		jeita_temp_t0_to_t1_cv = <4480000>;//0-5
-/*N17 code for HQHW-4607 by tongjiacheng at 2023/07/31 start*/
-		jeita_temp_below_t0_cv = <4470000>;//<0
-/*N17 code for HQHW-4607 by tongjiacheng at 2023/07/31 end*/
 
-		jeita_temp_t5_to_t6_cc = <2450000>;
-		jeita_temp_t4_to_t5_cc = <3600000>;
-		jeita_temp_t3_to_t4_cc = <3600000>;
-		jeita_temp_t2_to_t3_cc = <3000000>;
-		jeita_temp_t1_to_t2_cc = <2450000>;
-		jeita_temp_t0_to_t1_cc = <980000>;
-		jeita_temp_below_t0_cc = <490000>;
-/*N17 code for HQ-291115 by miaozhichao at 2023/5/30 end*/
+		/* common */
+		battery_cv = <4350000>;
+		max_charger_voltage = <6500000>;
+		min_charger_voltage = <4600000>;
+
+		/* sw jeita */
+		/* enable_sw_jeita; */
+		jeita_temp_above_t4_cv = <4240000>;
+		jeita_temp_t3_to_t4_cv = <4240000>;
+		jeita_temp_t2_to_t3_cv = <4340000>;
+		jeita_temp_t1_to_t2_cv = <4240000>;
+		jeita_temp_t0_to_t1_cv = <4040000>;
+		jeita_temp_below_t0_cv = <4040000>;
+		temp_t4_thres = <50>;
+		temp_t4_thres_minus_x_degree = <47>;
+		temp_t3_thres = <45>;
+		temp_t3_thres_minus_x_degree = <39>;
+		temp_t2_thres = <10>;
+		temp_t2_thres_plus_x_degree = <16>;
+		temp_t1_thres = <0>;
+		temp_t1_thres_plus_x_degree = <6>;
+		temp_t0_thres = <0>;
+		temp_t0_thres_plus_x_degree = <0>;
+		temp_neg_10_thres = <0>;
+
 		/* battery temperature protection */
 		enable_min_charge_temp;
 		min_charge_temp = <0>;
@@ -6192,29 +6146,17 @@ gpufreq: gpufreq {
 		/* charging current */
 		usb_charger_current = <500000>;
 		ac_charger_current = <2050000>;
-/*N17 code for HQ-293343 by miaozhichao at 2023/5/1 start*/
-		ac_charger_input_current = <2050000>;
-/*N17 code for HQ-293343 by miaozhichao at 2023/5/1 end*/
+		ac_charger_input_current = <3200000>;
 		charging_host_charger_current = <1500000>;
 
 		/* dynamic mivr */
 		enable_dynamic_mivr;
-/*N17 code for HQ-293343 by miaozhichao at 2023/5/1 start*/
-		min_charger_voltage_1 = <4200000>;
-		min_charger_voltage_2 = <4000000>;
-/*N17 code for HQ-293343 by miaozhichao at 2023/5/1 end*/
+		min_charger_voltage_1 = <4400000>;
+		min_charger_voltage_2 = <4200000>;
 		max_dmivr_charger_current = <1800000>;
 
 		/* fast charging algo support indicator */
-/*N17 code for HQ-291625 by miaozhichao at 2023/04/26 start*/
-		/*enable_fast_charging_indicator;*/
-/*N17 code for HQ-291625 by miaozhichao at 2023/04/26 end*/
-
-/*N17 code for dropfv by liluting at 2023/5/30 start*/
-                cyclecount = <100 300 800 65535>;
-		dropfv_ffc = <0 20 20 40>;
-                dropfv_noffc = <0 10 20 40>;
-/*N17 code for dropfv by liluting at 2023/5/30 end*/
+		enable_fast_charging_indicator;
 	};
 
 	afe: mt6833-afe-pcm@11210000 {
@@ -6399,6 +6341,14 @@ gpufreq: gpufreq {
 		/*cvsd_mcu_read, write, packet_indicator*/
 	};
 
+        sia81xx_L:sia81xx_L {
+
+        };
+
+        sia81xx_R:sia81xx_R {
+
+        };
+
 	sound: sound {
 		compatible = "mediatek,mt6833-mt6359p-sound";
 		mediatek,headset-codec = <&accdet>;
@@ -6406,6 +6356,11 @@ gpufreq: gpufreq {
 		mediatek,speaker-codec {
 			sound-dai = <&speaker_amp>;
 		};
+	};
+
+	//camellia extend audio
+	audio_extend: audio_extend {
+		compatible = "camellia,asoc-audio";
 	};
 
 	mtk_ssc: mtk_ssc {
@@ -6861,13 +6816,9 @@ gpufreq: gpufreq {
 			ichg = <2000000>;		/* uA */
 			aicr = <500000>;		/* uA */
 			mivr = <4400000>;		/* uV */
-/*N17 code for HQ-291115 by miaozhichao at 2023/5/30 start*/
-			cv = <4510000>;			/* uA */
-/*N17 code for HQ-291115 by miaozhichao at 2023/5/30 end*/
-			ieoc = <200000>;		/* uA */
-/*N17 code for HQHW-4734 by yeyinzi at 2023/08/16 start*/
-			safety_timer = <20>;		/* hour */
-/*N17 code for HQHW-4734 by yeyinzi at 2023/08/16 end*/
+			cv = <4350000>;			/* uA */
+			ieoc = <150000>;		/* uA */
+			safety_timer = <12>;		/* hour */
 			ircmp_resistor = <25000>;	/* uohm */
 			ircmp_vclamp = <32000>;		/* uV */
 			en_te = <1>;
@@ -6878,7 +6829,7 @@ gpufreq: gpufreq {
 			phys = <&u2port0 PHY_TYPE_USB2>;
 			phy-names = "usb2-phy";
 			usb = <&usb>;
-			bc12-ref = <&mtk_ctd>;
+			bc12-ref = <bc12_ref = <&mtk_ctd>;mtk_ctd>;
 			otg_vbus: usb-otg-vbus {
 				regulator-compatible = "usb-otg-vbus";
 				regulator-name = "usb-otg-vbus";
@@ -7000,8 +6951,8 @@ gpufreq: gpufreq {
 			mt_pmic_vfp_ldo_reg: LDO1 {
 				regulator-compatible = "LDO1";
 				regulator-name = "mt6360,ldo1";
-				regulator-min-microvolt = <3300000>;
-				regulator-max-microvolt = <3300000>;
+				regulator-min-microvolt = <1200000>;
+				regulator-max-microvolt = <3600000>;
 				regulator-allowed-modes =
 					<MT6360_OPMODE_NORMAL
 					 MT6360_OPMODE_LP>;
@@ -7041,12 +6992,12 @@ gpufreq: gpufreq {
 		mt-dual,supported_modes = <0>; /* 0: dfp/ufp, 1: dfp, 2: ufp */
 		mt-tcpc,name = "type_c_port0"; /* tcpc_device's name */
 		/* 0: SNK Only, 1: SRC Only, 2: DRP, 3: Try.SRC, 4: Try.SNK */
-		mt-tcpc,role-def = <5>;
+		mt-tcpc,role-def = <4>;
 		mt-tcpc,rp-level = <1>; /* 0: Default, 1: 1.5, 2: 3.0 */
 		/* 0: Never, 1: Always, 2: EMarkOnly, 3: StartOnly */
 		mt-tcpc,vconn-supply  = <1>;
-		mt6360pd,intr-gpio = <&pio 9 0x0>;
-		mt6360pd,intr-gpio-num = <9>;
+		mt6360pd,intr-gpio = <&pio 11 0x0>;
+		mt6360pd,intr-gpio-num = <11>;
 		mt6360pd,pcb-gpio = <&pio 16 0x0>;
 		mt6360pd,pcb-gpio-num = <16>;
 		interrupt-parent = <&subpmic_mtk>;
@@ -7212,7 +7163,7 @@ gpufreq: gpufreq {
 	charger = <&mt6360_chg>;
 };
 
-#include "mediatek/bat_setting/mt6833_battery_prop.dtsi"
+#include "mediatek/bat_setting/camellia_battery_prop.dtsi"
 
 &spmi {
 grpid = <11>;
@@ -7241,7 +7192,7 @@ grpid = <11>;
 			mt6315_3_vbuck3: 3-vbuck3 {
 				regulator-compatible = "vbuck3";
 				regulator-name = "3_vbuck3";
-				regulator-min-microvolt = <1193750>;
+				regulator-min-microvolt = <300000>;
 				regulator-max-microvolt = <1193750>;
 				regulator-enable-ramp-delay = <256>;
 				regulator-allowed-modes = <0 1 2>;
@@ -7324,19 +7275,20 @@ grpid = <11>;
 			bias-disable;
 		};
 	};
+	/* add for singlemic project remove miso1 */
 	aud_dat_miso1_off: aud_dat_miso1_off {
-		pins_cmd1_dat {
+		/*pins_cmd1_dat {
 			pinmux = <PINMUX_GPIO160__FUNC_GPIO160>;
 			input-enable;
 			bias-pull-down;
-		};
+		};*/
 	};
 	aud_dat_miso1_on: aud_dat_miso1_on {
-		pins_cmd1_dat {
+		/*pins_cmd1_dat {
 			pinmux = <PINMUX_GPIO160__FUNC_AUD_DAT_MISO1>;
 			input-schmitt-enable;
 			bias-disable;
-		};
+		};*/
 	};
 
 	vow_dat_miso_off: vow_dat_miso_off {
@@ -7451,6 +7403,12 @@ grpid = <11>;
 	};
 	aud_gpio_i2s5_on: aud_gpio_i2s5_on {
 	};
+	//#ifdef CAMELLIA_VENDOR_SWTP
+        swtp: swtp {
+        };
+        swtp_1: swtp_1 {
+        };
+	//#endif  /*CAMELLIA_VENDOR_SWTP*/
 };
 
 &mddriver {
@@ -7465,3 +7423,41 @@ grpid = <11>;
 
 #include "mediatek/cust_mt6833_msdc.dtsi"
 #include "mediatek/trusty.dtsi"
+
+&hypervisor {
+	status = "disabled";
+};
+
+&apuart0 {
+	status = "disabled";
+};
+#include "mediatek/cust_mt6833_thermal.dtsi"
+
+//#ifdef CAMELLIA_FEATURE_SECURITY_COMMON
+&mtkheap_page_svp {
+	status = "ok";
+};
+
+&mtkheap_page_wfd {
+	status = "ok";
+};
+
+&mtkheap_region_svp {
+	status = "ok";
+};
+
+&mtkheap_region_wfd {
+	status = "ok";
+};
+
+&mtee_svp {
+	MTEE {
+		compatible = "mediatek,mtk_svp_on_mtee_support";
+	};
+	svp: SecureVideoPath {
+		compatible = "mediatek,mtk_sec_video_path_support";
+	};
+};
+//#endif /* CAMELLIA_FEATURE_SECURITY_COMMON */
+
+#include "camellia-stock-dtbo-compat.dtsi"
