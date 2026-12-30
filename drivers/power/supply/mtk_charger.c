@@ -3042,7 +3042,9 @@ static int mtk_charger_plug_out(struct mtk_charger *info)
         info->b_flag = NORMAL;
 /*N17 code for low_fast_blank_flag by xm liluting at 2023/08/03 end*/
 	info->plugged_in = false;
+#if IS_ENABLED(CONFIG_HQ_NOTIFY)
 	hq_chargermanager_notifier_call_chain(HQ_CHGMGR_EVT_PLUG_OUT, NULL);
+#endif
 	return 0;
 }
 
@@ -3120,7 +3122,9 @@ static int mtk_charger_plug_in(struct mtk_charger *info,
         info->b_flag = NORMAL;
 /*N17 code for low_fast_blank_flag by xm liluting at 2023/08/03 end*/
 	info->plugged_in = true;
+#if IS_ENABLED(CONFIG_HQ_NOTIFY)
 	hq_chargermanager_notifier_call_chain(HQ_CHGMGR_EVT_PLUG_IN, NULL);
+#endif
 	return 0;
 }
 
