@@ -60,10 +60,17 @@ flash_dlkm_partition() {
       return 0;
     };
   fi;
+  local img_sz blk_sz
+  img_sz=$(wc -c < "$img")
+  blk_sz=$(blockdev --getsize64 "$blk" 2>/dev/null || echo 0)
+  if [ "$blk_sz" -gt 0 ] && [ "$img_sz" -gt "$blk_sz" ]; then
+    ui_print " ! ${part}.img (${img_sz}B) > ${part}${SLOT} (${blk_sz}B); flash ${part}.img in fastbootd to resize";
+    return 0;
+  fi;
   ui_print " - Flashing ${part}${SLOT} -> $blk...";
   blockdev --setrw "$blk" 2>/dev/null || true;
   dd if="$img" of="$blk" bs=1048576 conv=fsync || \
-    abort "Flashing ${part}${SLOT} failed (flash ${part}.img in fastbootd).";
+    ui_print " ! Flashing ${part}${SLOT} failed; flash ${part}.img in fastbootd";
   sync;
 }
 

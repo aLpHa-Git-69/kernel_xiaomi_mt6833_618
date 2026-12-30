@@ -322,19 +322,30 @@ PY
 
 # Helper to generate depmod metadata & ext4 image for a DLKM partition
 build_dlkm_fs() {
-  local name="$1" src_dir="$2" load_file="$3" mount_prefix="$4" out_root="$5" out_img="$6"
+  local name="$1" src_dir="$2" load_file="$3" mount_prefix="$4" out_root="$5" out_img="$6" selinux_ctx="${7:-}" extra_dep_dir="${8:-}" extra_prefix="${9:-}"
   local dep_work="$W/dep_$name"
   rm -rf "$dep_work" "$out_root"
   mkdir -p "$dep_work/lib/modules/0.0" "$out_root/lib/modules"
   cp "$src_dir"/*.ko "$dep_work/lib/modules/0.0/" 2>/dev/null || true
+  if [ -n "$extra_dep_dir" ]; then
+    cp "$extra_dep_dir"/*.ko "$dep_work/lib/modules/0.0/" 2>/dev/null || true
+  fi
   cp "$src_dir"/*.ko "$out_root/lib/modules/" 2>/dev/null || true
   cp "$KO/modules.builtin" "$dep_work/lib/modules/0.0/modules.builtin"
   touch "$dep_work/lib/modules/0.0"/modules.{order,builtin.modinfo}
   depmod -b "$dep_work" 0.0
   cp "$load_file" "$out_root/lib/modules/modules.load"
-  python3 - "$dep_work/lib/modules/0.0" "$out_root/lib/modules" "$mount_prefix" <<'PY'
+  python3 - "$dep_work/lib/modules/0.0" "$out_root/lib/modules" "$mount_prefix" "$src_dir" "$extra_prefix" <<'PY'
 import pathlib, sys
-dep_dir, out_dir, prefix = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]), sys.argv[3]
+dep_dir = pathlib.Path(sys.argv[1])
+out_dir = pathlib.Path(sys.argv[2])
+prefix = sys.argv[3]
+own_mods = {p.name for p in pathlib.Path(sys.argv[4]).glob("*.ko")}
+extra_prefix = sys.argv[5] or prefix
+def map_mod(tok):
+    name = pathlib.Path(tok).name
+    pfx = prefix if name in own_mods else extra_prefix
+    return f"{pfx}/{name}"
 for fname in ("modules.dep", "modules.softdep", "modules.alias", "modules.devname"):
     src = dep_dir / fname
     if not src.exists():
@@ -344,30 +355,46 @@ for fname in ("modules.dep", "modules.softdep", "modules.alias", "modules.devnam
         lines = []
         for line in txt.splitlines():
             lhs, rhs = line.split(":", 1)
-            lhs_b = f"{prefix}/{pathlib.Path(lhs).name}"
-            rhs_b = " ".join(f"{prefix}/{pathlib.Path(x).name}" for x in rhs.split())
+            lhs_b = map_mod(lhs.strip())
+            rhs_b = " ".join(map_mod(x.strip()) for x in rhs.split() if x.strip())
             lines.append(f"{lhs_b}: {rhs_b}".rstrip())
         txt = "\n".join(lines) + "\n"
     (out_dir / fname).write_text(txt)
 PY
   if [ -n "$out_img" ]; then
+    if [ -n "$selinux_ctx" ]; then
+      sudo chown -R 0:0 "$out_root"
+      sudo python3 - "$out_root" "$selinux_ctx" <<'PY'
+import os, sys
+root, ctx = sys.argv[1], sys.argv[2].encode() + b"\x00"
+for cur, dirs, files in os.walk(root):
+    os.setxattr(cur, b"security.selinux", ctx)
+    for f in files:
+        os.setxattr(os.path.join(cur, f), b"security.selinux", ctx)
+PY
+    fi
     local kb size_mb
     kb=$(du -sk "$out_root" | awk '{print $1}')
-    # Pad generously (+16MB, min 32MB) for ext4 journal/inodes/alignment
+    # Pad generously (+16MB, min 32MB) for ext4 journal/inodes/alignment before shrinking
     size_mb=$(( (kb / 1024) + 16 ))
     [ "$size_mb" -lt 32 ] && size_mb=32
     truncate -s "${size_mb}M" "$out_img"
-    mke2fs -q -t ext4 -L "$name" -b 4096 -O ^metadata_csum,^64bit -d "$out_root" "$out_img"
+    sudo mke2fs -q -t ext4 -L "$name" -b 4096 -O ^metadata_csum,^64bit -d "$out_root" "$out_img"
+    sudo chown "$(id -u):$(id -g)" "$out_img"
     resize2fs -M "$out_img" >/dev/null 2>&1 || true
     e2fsck -fy "$out_img" >/dev/null 2>&1 || true
     echo "Built $out_img ($(ls -lh "$out_img" | awk '{print $5}'))"
+    if [ -n "$selinux_ctx" ]; then
+      debugfs -R "ea_list /lib/modules/modules.load" "$out_img" 2>/dev/null || true
+    fi
   fi
 }
 
-# Build ramdisk module tree + ext4 system_dlkm.img + ext4 vendor_dlkm.img
+# Build ramdisk module tree + SELinux-labeled ext4 system_dlkm.img & vendor_dlkm.img
+# Live camellia layout: /system/lib/modules -> /system_dlkm/lib/modules, /vendor/lib/modules -> /vendor_dlkm/lib/modules
 build_dlkm_fs "ramdisk" "$STAGE_OUT/ramdisk" "$STAGE_OUT/modules.load.ramdisk" "/lib/modules" "$W/ramdisk_fs" ""
-build_dlkm_fs "system_dlkm" "$STAGE_OUT/system_dlkm" "$STAGE_OUT/modules.load.system_dlkm" "/system_dlkm/lib/modules" "$W/system_dlkm_fs" "$IMG_OUT/system_dlkm.img"
-build_dlkm_fs "vendor_dlkm" "$STAGE_OUT/vendor_dlkm" "$STAGE_OUT/modules.load.vendor_dlkm" "/vendor_dlkm/lib/modules" "$W/vendor_dlkm_fs" "$IMG_OUT/vendor_dlkm.img"
+build_dlkm_fs "system_dlkm" "$STAGE_OUT/system_dlkm" "$STAGE_OUT/modules.load.system_dlkm" "/system/lib/modules" "$W/system_dlkm_fs" "$IMG_OUT/system_dlkm.img" "u:object_r:system_dlkm_file:s0"
+build_dlkm_fs "vendor_dlkm" "$STAGE_OUT/vendor_dlkm" "$STAGE_OUT/modules.load.vendor_dlkm" "/vendor/lib/modules" "$W/vendor_dlkm_fs" "$IMG_OUT/vendor_dlkm.img" "u:object_r:vendor_file:s0" "$STAGE_OUT/system_dlkm" "/system/lib/modules"
 
 # 6. Write build-info.json
 python3 - "$STAGE_OUT" "$REL" "$R" <<'PY'
