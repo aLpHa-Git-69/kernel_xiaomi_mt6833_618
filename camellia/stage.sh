@@ -122,6 +122,7 @@ ALIASES = {
     'mtk-lpm-dbg-mt6833-legacy.ko': ['mtk-lpm-dbg-mt6833.ko', 'mtk-lpm-dbg-mt6833-legacy.ko'],
     'mtk-lpm-plat-v1-legacy.ko': ['mtk-lpm-plat-v1.ko', 'mtk-lpm-plat-v1-legacy.ko'],
     'mali_kbase_mt6833_r49.ko': ['mali_kbase_mt6833_r49.ko', 'mali_kbase_mt6833.ko', 'mali_kbase.ko'],
+    'gps_drv.ko': ['gps_drv_stp.ko', 'gps_drv.ko'],
 }
 
 def resolve_name(ko):
@@ -223,7 +224,7 @@ for m in present:
 
 ON_DEMAND_CONNECTIVITY = {
     'wmt_drv.ko', 'wmt_chrdev_wifi.ko', 'wlan_drv_gen4m_6833.ko',
-    'bt_drv_connac1x.ko', 'gps_drv.ko', 'fmradio_drv_mt6631_6635.ko',
+    'bt_drv_connac1x.ko', 'gps_drv.ko', 'gps_drv_stp.ko', 'fmradio_drv_mt6631_6635.ko',
 }
 
 EARLY = '''clk-common clk-mt6833 clk-fmeter-mt6833 clk-mt6833-bus clk-mt6833-i2c
