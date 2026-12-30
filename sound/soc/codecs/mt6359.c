@@ -27,9 +27,6 @@
 #if IS_ENABLED(CONFIG_SND_SOC_MT6359P_ACCDET)
 #include "mt6359p-accdet.h"
 #endif
-/* gold's AW87xxx speaker amplifier driver, looked up at run time */
-extern unsigned long hq_kallsyms_lookup_name(const char *name);
-int (*aw87xxx_add_codec_controls)(void *codec) = NULL;
 
 #define MAX_DEBUG_WRITE_INPUT 256
 #define CODEC_SYS_DEBUG_SIZE (1024 * 32) // 32K
@@ -5914,15 +5911,6 @@ static int mt6359_codec_probe(struct snd_soc_component *cmpnt)
 
 	priv->hp_current_calibrate_val = get_hp_current_calibrate_val(priv);
 
-	if (!IS_ERR_OR_NULL(aw87xxx_add_codec_controls)) {
-		pr_info("%s: aw87xxx_add_codec_controls enter \n", __func__);
-		ret = aw87xxx_add_codec_controls(cmpnt);
-		if (ret < 0)
-			pr_err("%s: aw87xxx_add_codec_controls failed, ret= %d\n", __func__, ret);
-		else
-			pr_err("%s: aw87xxx_add_codec_controls success, ret= %d\n", __func__, ret);
-	}
-
 	mutex_lock(&mt6359_sc_lock);
 	mt6359_sc_priv = priv;
 	if (!mt6359_sc_kobj) {
@@ -7156,16 +7144,13 @@ static int mt6359_platform_driver_probe(struct platform_device *pdev)
 	struct mt6359_priv *priv;
 	int ret;
 	struct mt6397_chip *mt6397 = dev_get_drvdata(pdev->dev.parent);
-	unsigned long addr;
 
 	dev_info(&pdev->dev, "%s(), dev name %s\n",
 		 __func__, dev_name(&pdev->dev));
 
-	addr = hq_kallsyms_lookup_name("snd_soc_aw87xx:aw87xxx_add_codec_controls");
-	if (unlikely(!addr))
-		pr_err("%s: look up  aw87xxx_add_codec_controls failed!\n", __func__);
-	else
-		aw87xxx_add_codec_controls = (void *)addr;
+	if (!mt6397)
+		return dev_err_probe(&pdev->dev, -EPROBE_DEFER,
+				     "PMIC parent data is not ready\n");
 
 	priv = devm_kzalloc(&pdev->dev, sizeof(*priv), GFP_KERNEL);
 	if (!priv)
@@ -7174,6 +7159,9 @@ static int mt6359_platform_driver_probe(struct platform_device *pdev)
 	priv->regmap = mt6397->regmap;
 	if (IS_ERR(priv->regmap))
 		return PTR_ERR(priv->regmap);
+	if (!priv->regmap)
+		return dev_err_probe(&pdev->dev, -EPROBE_DEFER,
+				     "PMIC regmap is not ready\n");
 
 	dev_set_drvdata(&pdev->dev, priv);
 	priv->dev = &pdev->dev;
