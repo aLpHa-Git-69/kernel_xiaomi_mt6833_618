@@ -2109,7 +2109,7 @@ static int32_t nvt_ts_probe(struct spi_device *client)
 	spin_lock_init(&ts->irq_lock);
 	/*BSP.TP add nvt_irq - 2020.11.11 - End*/
 	//---prepare for spi parameter---
-	if (ts->client->master->flags & SPI_MASTER_HALF_DUPLEX) {
+	if (ts->client->controller->flags & SPI_CONTROLLER_HALF_DUPLEX) {
 		NVT_ERR("Full duplex not supported by master\n");
 		ret = -EIO;
 		goto err_ckeck_full_duplex;
