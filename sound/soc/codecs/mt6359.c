@@ -1433,6 +1433,9 @@ static int mt_sgen_event(struct snd_soc_dapm_widget *w,
 	struct snd_soc_component *cmpnt = snd_soc_dapm_to_component(w->dapm);
 	struct mt6359_priv *priv = snd_soc_component_get_drvdata(cmpnt);
 
+	if (!priv || !priv->regmap)
+		return 0;
+
 	dev_dbg(priv->dev, "%s(), event = 0x%x\n", __func__, event);
 
 	switch (event) {
@@ -5851,6 +5854,10 @@ static int mt6359_codec_init_reg(struct snd_soc_component *cmpnt)
 			   RG_AUDLOLSCDISABLE_VAUDP32_MASK_SFT,
 			   0x1 << RG_AUDLOLSCDISABLE_VAUDP32_SFT);
 
+	regmap_update_bits(priv->regmap, MT6359_AUD_TOP_CKPDN_CON0,
+			   RG_VOW13M_CK_PDN_MASK_SFT,
+			   RG_VOW13M_CK_PDN_MASK_SFT);
+
 	/* Set HP_EINT trigger level to 2.0v */
 	regmap_update_bits(priv->regmap, MT6359_AUDENC_ANA_CON19,
 			   RG_EINTCOMPVTH_MASK_SFT,
@@ -5943,7 +5950,7 @@ static void mt6359_codec_remove(struct snd_soc_component *cmpnt)
 	}
 	mutex_unlock(&mt6359_sc_lock);
 
-	snd_soc_component_exit_regmap(cmpnt);
+	cmpnt->regmap = NULL;
 }
 
 static const struct snd_soc_component_driver mt6359_soc_component_driver = {

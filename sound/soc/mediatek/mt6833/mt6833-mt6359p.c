@@ -25,14 +25,13 @@
 #include "../../codecs/mt6359p-accdet.h"
 #endif
 #include "../common/mtk-sp-spk-amp.h"
+#include "../camellia_aw87559/aw87559.h"
 #if IS_ENABLED(CONFIG_MIEV)
 #include <miev/mievent.h>
 #endif
 
-/* gold's SIA81xx speaker amplifier driver, looked up at run time */
-extern unsigned long hq_kallsyms_lookup_name(const char *name);
-int (*soc_aux_init_only_sia81xx)(struct platform_device *pdev,
-				 struct snd_soc_card *card) = NULL;
+void fsm_speaker_onn(void);
+void fsm_speaker_off(void);
 
 /*
  * if need additional control for the ext spk amp that is connected
@@ -98,21 +97,32 @@ static int mt6833_mt6359_spk_amp_event(struct snd_soc_dapm_widget *w,
 {
 	struct snd_soc_dapm_context *dapm = w->dapm;
 	struct snd_soc_card *card = dapm->card;
+	int ret = 0;
 
 	dev_info(card->dev, "%s(), event %d\n", __func__, event);
 
 	switch (event) {
 	case SND_SOC_DAPM_POST_PMU:
 		/* spk amp on control */
+		if (camellia_aw87559_is_present())
+			ret = camellia_aw87559_set_mode(CAMELLIA_AW87559_MUSIC);
+		else
+			fsm_speaker_onn();
 		break;
 	case SND_SOC_DAPM_PRE_PMD:
 		/* spk amp off control */
+		if (camellia_aw87559_is_present())
+			ret = camellia_aw87559_set_mode(CAMELLIA_AW87559_OFF);
+		else
+			fsm_speaker_off();
 		break;
 	default:
 		break;
 	}
 
-	return 0;
+	if (ret)
+		dev_err(card->dev, "speaker amplifier event %d failed: %d\n", event, ret);
+	return ret;
 };
 
 static const struct snd_soc_dapm_widget mt6833_mt6359_widgets[] = {
@@ -328,6 +338,7 @@ static int mt6833_mt6359_init(struct snd_soc_pcm_runtime *rtd)
 		snd_soc_rtdcom_lookup(rtd, CODEC_MT6359_NAME);
 	struct snd_soc_dapm_context *dapm = &rtd->card->dapm;
 	struct mt6359_codec_ops ops;
+	int ret;
 
 	/* set dc component callback function for codec */
 	ops.enable_dc_compensation = mt6833_enable_dc_compensation;
@@ -348,7 +359,9 @@ static int mt6833_mt6359_init(struct snd_soc_pcm_runtime *rtd)
 	/* disable ext amp connection */
 	snd_soc_dapm_disable_pin(dapm, EXT_SPK_AMP_W_NAME);
 #if IS_ENABLED(CONFIG_SND_SOC_MT6359P_ACCDET)
-	mt6359p_accdet_init(codec_component, rtd->card);
+	ret = mt6359p_accdet_init(codec_component, rtd->card);
+	if (ret == -EPROBE_DEFER)
+		return ret;
 #endif
 	return 0;
 }
@@ -1119,7 +1132,6 @@ static int mt6833_mt6359_dev_probe(struct platform_device *pdev)
 	struct device_node *platform_node, *spk_node;
 	int ret, i;
 	struct snd_soc_dai_link *dai_link;
-	unsigned long addr;
 #if IS_ENABLED(CONFIG_MIEV)
 	struct misight_mievent *mievent;
 	struct timespec64 curTime;
@@ -1176,19 +1188,6 @@ static int mt6833_mt6359_dev_probe(struct platform_device *pdev)
 	}
 
 	card->dev = &pdev->dev;
-
-	addr = hq_kallsyms_lookup_name("snd_soc_sipa:soc_aux_init_only_sia81xx");
-	if (unlikely(!addr))
-		pr_err("%s: look up  soc_aux_init_only_sia81xx failed!\n", __func__);
-	else
-		soc_aux_init_only_sia81xx = (void *)addr;
-	if (!IS_ERR_OR_NULL(soc_aux_init_only_sia81xx)) {
-		pr_err("%s: start to call soc_aux_init_only_sia81xx\n", __func__);
-		ret = soc_aux_init_only_sia81xx(pdev, card);
-		if (ret)
-			dev_err(&pdev->dev, "%s soc_aux_init_only_sia81xx fail %d\n",
-				__func__, ret);
-	}
 
 	ret = devm_snd_soc_register_card(&pdev->dev, card);
 	if (ret) {

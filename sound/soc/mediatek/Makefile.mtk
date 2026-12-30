@@ -38,6 +38,8 @@ obj-$(CONFIG_SND_SOC_MT6781) += mt6781/
 endif
 ifneq ($(wildcard $(if $(filter /%,$(src)),,$(srctree)/)$(src)/mt6833/Makefile),)
 obj-$(CONFIG_SND_SOC_MT6833) += mt6833/
+obj-$(CONFIG_SND_SOC_MT6833) += camellia_aw87559/
+obj-$(CONFIG_SND_SOC_MT6833) += camellia_fs1815/
 endif
 # vow related code
 obj-$(CONFIG_MTK_VOW_SUPPORT) += vow/
