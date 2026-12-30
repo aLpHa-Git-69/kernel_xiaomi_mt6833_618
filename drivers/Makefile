@@ -204,8 +204,10 @@ obj-$(CONFIG_ARCH_MEDIATEK) += misc/hq_kallsyms/
 obj-$(CONFIG_ARCH_MEDIATEK) += switch/
 obj-$(CONFIG_ARCH_MEDIATEK) += staging/binder_prio/
 obj-$(CONFIG_ARCH_MEDIATEK) += input/fingerprint/
+ifeq ($(CONFIG_DRM_PANEL_CAMELLIA),)
 obj-$(CONFIG_ARCH_MEDIATEK) += power/supply/wt_chg/
+obj-$(CONFIG_ARCH_MEDIATEK) += huaqin/
+endif
 obj-$(CONFIG_ARCH_MEDIATEK) += misc/mediatek/launch_boost/
 obj-$(CONFIG_ARCH_MEDIATEK) += mtk_ext/
-obj-$(CONFIG_ARCH_MEDIATEK) += huaqin/
 obj-$(CONFIG_KSU)		+= kernelsu/
