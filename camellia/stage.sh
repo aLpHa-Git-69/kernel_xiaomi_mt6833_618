@@ -337,7 +337,7 @@ build_dlkm_fs() {
   depmod -b "$dep_work" 0.0
   cp "$load_file" "$out_root/lib/modules/modules.load"
   python3 - "$dep_work/lib/modules/0.0" "$out_root/lib/modules" "$mount_prefix" "$src_dir" "$extra_prefix" <<'PY'
-import pathlib, sys
+import pathlib, re, sys
 dep_dir = pathlib.Path(sys.argv[1])
 out_dir = pathlib.Path(sys.argv[2])
 prefix = sys.argv[3]
@@ -360,6 +360,8 @@ for fname in ("modules.dep", "modules.softdep", "modules.alias", "modules.devnam
             rhs_b = " ".join(map_mod(x.strip()) for x in rhs.split() if x.strip())
             lines.append(f"{lhs_b}: {rhs_b}".rstrip())
         txt = "\n".join(lines) + "\n"
+    elif fname == "modules.softdep":
+        txt = "\n".join(re.sub(r"\b(pre|post):(\S)", r"\1: \2", l) for l in txt.splitlines()) + "\n"
     (out_dir / fname).write_text(txt)
 PY
   if [ -n "$out_img" ]; then
