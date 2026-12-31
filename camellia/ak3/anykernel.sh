@@ -83,6 +83,10 @@ cp -af "$AKHOME/ramdisk_modules/"* "$RAMDISK/lib/modules/";
 
 patch_cmdline firmware_class.path firmware_class.path=/vendor/firmware;
 patch_cmdline log_buf_len log_buf_len=2M;
+patch_cmdline loglevel loglevel=8;
+patch_cmdline ignore_loglevel ignore_loglevel;
+patch_cmdline initcall_debug initcall_debug=1;
+patch_cmdline printk.devkmsg printk.devkmsg=on;
 
 write_boot;
 
