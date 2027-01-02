@@ -726,7 +726,8 @@ static int screen_state_for_thermal_callback(struct notifier_block *nb,
 		break;
 	}
 
-	sysfs_notify(&thermal_dev.dev->kobj, NULL, "screen_state");
+	if (thermal_dev.dev)
+		sysfs_notify(&thermal_dev.dev->kobj, NULL, "screen_state");
 
 	return NOTIFY_OK;
 }
@@ -776,8 +777,11 @@ static void create_thermal_message_node(void)
 		thermal_dev.dev =
 		    device_create(thermal_dev.class, NULL, 'H', NULL,
 				  "thermal_message");
-		if (!thermal_dev.dev) {
-			pr_err("%s create device dev err\n", __func__);
+		if (IS_ERR_OR_NULL(thermal_dev.dev)) {
+			pr_err("%s create device dev err: %d\n", __func__,
+			       PTR_ERR_OR_ZERO(thermal_dev.dev));
+			thermal_dev.dev = NULL;
+			thermal_dev.class = NULL;
 			return;
 		}
 		thermal_dev.attrs.attrs = thermal_dev_attr_group;
@@ -796,17 +800,21 @@ static void create_thermal_message_node(void)
 static void destroy_thermal_message_node(void)
 {
 	printk(KERN_ERR "%s:destroy_thermal_message_node", __func__);
+	if (!thermal_dev.dev)
+		return;
 	sysfs_remove_group(&thermal_dev.dev->kobj, &thermal_dev.attrs);
 	if (NULL != thermal_dev.class) {
 		device_destroy(thermal_dev.class, 'H');
 		thermal_dev.class = NULL;
 	}
+	thermal_dev.dev = NULL;
 }
 
 #ifdef CONFIG_MI_THERMAL_MULTI_CHARGE
 static void usb_online_work(struct work_struct *work)
 {
-	sysfs_notify(&thermal_dev.dev->kobj, NULL, "usb_online");
+	if (thermal_dev.dev)
+		sysfs_notify(&thermal_dev.dev->kobj, NULL, "usb_online");
 }
 #endif
 
