@@ -69,10 +69,11 @@
 
 static int vbat_get(struct mtk_charger *info)
 {
-	int val,ret;
+	int val = 0, ret = -ENODEV;
 	struct charger_device *dvchg1_dev = get_charger_by_name("primary_dvchg");
 
-	ret = charger_dev_get_adc(dvchg1_dev, ADC_CHANNEL_VBAT, &val, &val);
+	if (dvchg1_dev)
+		ret = charger_dev_get_adc(dvchg1_dev, ADC_CHANNEL_VBAT, &val, &val);
 	if (ret < 0 || val == 0) {
 		chr_err("[SW_JEITA] get vbat from cp error!\n");
 		val = get_battery_voltage(info);
@@ -87,12 +88,14 @@ void get_battaging_deltafv(struct mtk_charger *info, int cyclecount, int *fv_agi
 {
 	int i = 0;
 
+	if (cyclecount < 0)
+		cyclecount = 0;
 	if (cyclecount > 65535) {
 		chr_err("%s cyclecount = %d, force set 65535\n", __func__, cyclecount);
 		cyclecount = 65535;
 	}
 
-	while (cyclecount > info->data.cyclecount[i])
+	while (i < CYCLE_COUNT_MAX - 1 && cyclecount > info->data.cyclecount[i])
 		i++;
 
 	if (info->ta_capability == APDO_TA) {
@@ -123,18 +126,17 @@ void get_drop_floatvolatge(struct mtk_charger *info);
 void get_drop_floatvolatge(struct mtk_charger *info)
 {
 	int cyclecount = 0, deltafv = 0;
-	union power_supply_propval val;
+	union power_supply_propval val = { 0 };
 	struct power_supply *psy;
 
 	psy = power_supply_get_by_name("battery");
-	if (psy == NULL) {
+	if (IS_ERR_OR_NULL(psy)) {
 		chr_err("[%s] battery psy is not rdy\n", __func__);
 		return;
 	}
-	else {
-		power_supply_get_property(psy, POWER_SUPPLY_PROP_CYCLE_COUNT, &val);
+	if (power_supply_get_property(psy, POWER_SUPPLY_PROP_CYCLE_COUNT, &val) == 0)
 		cyclecount = val.intval;
-	}
+	power_supply_put(psy);
 	chr_err("%s cyclecount = %d\n", __func__, cyclecount);
 	get_max_deltafv(info, cyclecount, &deltafv);
 	info->deltaFv = deltafv * 1000;
@@ -173,12 +175,16 @@ void do_sw_jeita_state_machine(struct mtk_charger *info)
 	/*N17 code for HQ-319688 by p-xiepengfu at 20230907 end*/
 
 	/* The battery reports a call in progress here; PE5 stays off then */
-	if (power_supply_get_property(info->bat_psy,
-			POWER_SUPPLY_PROP_CONSTANT_CHARGE_CURRENT_MAX, &call_mode) < 0)
-		chr_err("get call mode fail\n");
+	if (IS_ERR_OR_NULL(info->bat_psy))
+		info->bat_psy = power_supply_get_by_name("battery");
+	if (!IS_ERR_OR_NULL(info->bat_psy)) {
+		if (power_supply_get_property(info->bat_psy,
+				POWER_SUPPLY_PROP_CONSTANT_CHARGE_CURRENT_MAX, &call_mode) < 0)
+			chr_err("get call mode fail\n");
+	}
 
 	if (info->ta_capability == APDO_TA) {	//pps
-		if (!chg_alg_is_algo_running(info->alg[2]) &&
+		if (info->alg[2] && !chg_alg_is_algo_running(info->alg[2]) &&
 				sw_jeita->charging == true &&
 				get_uisoc(info) <= 80 &&
 				info->battery_temp > 5 &&
@@ -232,10 +238,10 @@ void do_sw_jeita_state_machine(struct mtk_charger *info)
 			break;
 
 		case 15 ... 34:
-			if (info->adapter_dev[PD]->verifed == true) {	//mi adapter 33w
+			if (info->adapter_dev[PD] && info->adapter_dev[PD]->verifed == true) {	//mi adapter 33w
 /*N17 code for HQHW-4275 by wangtingting at 2023/06/30 start*/
 			/*N17 code for HQ-319688 by p-xiepengfu at 20230907 start*/
-				if (chg_alg_is_algo_running(info->alg[2])) {
+				if (info->alg[2] && chg_alg_is_algo_running(info->alg[2])) {
 					xm_ieoc = 750000;
 					if (vbat_jeita <= 4250) {
 						charger_dev_set_constant_voltage
@@ -248,7 +254,7 @@ void do_sw_jeita_state_machine(struct mtk_charger *info)
 							(info->chg1_dev, 4510000 - info->diff_fv_val - info->deltaFv);
 					}
 				} else {
-					if (chg_alg_cp_charge_finished(info->alg[2])) { // use ffc term configs
+					if (info->alg[2] && chg_alg_cp_charge_finished(info->alg[2])) { // use ffc term configs
 						charger_dev_set_constant_voltage
 							(info->chg1_dev, 4510000 - info->diff_fv_val - info->deltaFv);
 						xm_ieoc = 750000;
@@ -260,7 +266,7 @@ void do_sw_jeita_state_machine(struct mtk_charger *info)
 					}
 					chr_err
 					("[%s]cp_charge_finished:%d xm_ieoc:%d\n",__func__,
-                                         chg_alg_cp_charge_finished(info->alg[2]), xm_ieoc);
+                                         info->alg[2] ? chg_alg_cp_charge_finished(info->alg[2]) : 0, xm_ieoc);
 				}
 /*N17 code for HQHW-4275 by wangtingting at 2023/06/30 end*/
 			} else {
@@ -272,9 +278,9 @@ void do_sw_jeita_state_machine(struct mtk_charger *info)
 			break;
 
 		case 35 ... 47:
-			if (info->adapter_dev[PD]->verifed == true) {	//mi adapter 33w ffc
+			if (info->adapter_dev[PD] && info->adapter_dev[PD]->verifed == true) {	//mi adapter 33w ffc
 /*N17 code for HQHW-4275 by wangtingting at 2023/06/30 start*/
-				if (chg_alg_is_algo_running(info->alg[2])) {
+				if (info->alg[2] && chg_alg_is_algo_running(info->alg[2])) {
 					xm_ieoc = 850000;
 					if (vbat_jeita <= 4250) {
 						charger_dev_set_constant_voltage
@@ -287,7 +293,7 @@ void do_sw_jeita_state_machine(struct mtk_charger *info)
 							(info->chg1_dev, 4500000 - info->diff_fv_val - info->deltaFv);
 					}
 				} else {
-					if (chg_alg_cp_charge_finished(info->alg[2])) { // use ffc term configs
+					if (info->alg[2] && chg_alg_cp_charge_finished(info->alg[2])) { // use ffc term configs
 						charger_dev_set_constant_voltage
 							(info->chg1_dev, 4510000 - info->diff_fv_val - info->deltaFv);
 						xm_ieoc = 850000;
@@ -298,7 +304,7 @@ void do_sw_jeita_state_machine(struct mtk_charger *info)
 					}
 					chr_err
 					("[%s]cp_charge_finished:%d xm_ieoc:%d\n",__func__,
-                                         chg_alg_cp_charge_finished(info->alg[2]), xm_ieoc);
+                                         info->alg[2] ? chg_alg_cp_charge_finished(info->alg[2]) : 0, xm_ieoc);
 				}
 /*N17 code for HQHW-4275 by wangtingting at 2023/06/30 end*/
 			} else {

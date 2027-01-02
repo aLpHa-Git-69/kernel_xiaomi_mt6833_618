@@ -4225,6 +4225,9 @@ static void usbpd_mi_vdm_received_cb(struct mtk_charger *pinfo, struct tcp_ny_cv
 {
 	int i, cmd;
 
+	if (!pinfo->adapter_dev[PD])
+		return;
+
 	if ((cvdm.data[0] >> 16) != USB_PD_MI_SVID)
 		return;
 
@@ -4387,11 +4390,12 @@ static int mtk_charger_probe(struct platform_device *pdev)
 	info->polling_interval = CHARGING_INTERVAL;
 	mtk_charger_init_timer(info);
 #ifdef CONFIG_PM
+	info->pm_notifier.notifier_call = charger_pm_event;
 	if (register_pm_notifier(&info->pm_notifier)) {
 		chr_err("%s: register pm failed\n", __func__);
+		alarm_cancel(&info->charger_timer);
 		return -ENODEV;
 	}
-	info->pm_notifier.notifier_call = charger_pm_event;
 #endif /* CONFIG_PM */
 	srcu_init_notifier_head(&info->evt_nh);
 	mtk_charger_setup_files(pdev);
@@ -4546,9 +4550,6 @@ static int mtk_charger_probe(struct platform_device *pdev)
 					&(info->ta_nb[i].nb));
 		}
 	}
-	/* as stock does, wait for the PD adapter */
-	if (!info->adapter_dev[PD])
-		return -EPROBE_DEFER;
 
 	sc_init(&info->sc);
 	info->chg_alg_nb.notifier_call = chg_alg_event;
