@@ -560,6 +560,16 @@ static int ufs_mtk_wait_link_state(struct ufs_hba *hba, u32 state,
 	return -ETIMEDOUT;
 }
 
+static void ufs_mtk_pm_qos_release(void *data)
+{
+	struct ufs_mtk_host *host = data;
+
+	if (host->pm_qos_init) {
+		host->pm_qos_init = false;
+		cpu_latency_qos_remove_request(&host->pm_qos_req);
+	}
+}
+
 static void ufs_mtk_pm_qos(struct ufs_hba *hba, bool qos_en)
 {
 	struct ufs_mtk_host *host = ufshcd_get_variant(hba);
@@ -1697,6 +1707,9 @@ static int ufs_mtk_init(struct ufs_hba *hba)
 
 	ufs_mtk_get_hw_ip_version(hba);
 
+	if ((host->caps & UFS_MTK_CAP_DISABLE_MCQ) || host->legacy_ip_ver)
+		hba->quirks |= UFSHCD_QUIRK_BROKEN_LSDBS_CAP;
+
 #if IS_ENABLED(CONFIG_MTK_UFS_DEBUG_BUILD)
 	ufs_mtk_check_bus_init(host->ip_ver);
 #endif
@@ -1704,6 +1717,7 @@ static int ufs_mtk_init(struct ufs_hba *hba)
 	cpu_latency_qos_add_request(&host->pm_qos_req,
 	     	   PM_QOS_DEFAULT_VALUE);
 	host->pm_qos_init = true;
+	devm_add_action_or_reset(dev, ufs_mtk_pm_qos_release, host);
 
 	init_completion(&host->luns_added);
 	INIT_DELAYED_WORK(&host->delay_eh_work, ufs_mtk_delay_eh_work_fn);
