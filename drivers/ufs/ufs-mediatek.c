@@ -38,7 +38,6 @@
 #include "ufs-mediatek-btag.h"
 #include "ufs-mediatek-dbg.h"
 #include "ufs-mediatek-mbrain.h"
-#include "xiaomi/core/ufsctx.h"
 #include "ufs-mediatek-mimic.h"
 #include "ufs-mediatek-priv.h"
 #include "ufs-mediatek-rpmb.h"
@@ -1602,6 +1601,11 @@ static int ufs_mtk_init(struct ufs_hba *hba)
 	host->hba = hba;
 	ufshcd_set_variant(hba, host);
 
+	if (device_rename(dev, "bootdevice"))
+		dev_info(dev, "%s: rename to bootdevice failed\n", __func__);
+	else
+		to_platform_device(dev)->name = dev_name(dev);
+
 	atag = (struct tag_ufs *)ufs_mtk_get_boot_property(dev->of_node,
 			"atag,ufs", NULL);
 	if (!atag)
@@ -2729,8 +2733,6 @@ static void ufs_mtk_event_notify(struct ufs_hba *hba,
 	struct ufs_event_hist *e;
 
 	trace_ufs_mtk_event(evt, val);
-	ufshcd_update_err_state(evt, val);
-	ufshcd_update_uic_error_cnt(evt, val);
 
 
 	/* error check for mbrain */
