@@ -130,7 +130,7 @@ config GKI_HIDDEN_QCOM_CONFIGS
 
 config GKI_HIDDEN_MTK_CONFIGS
 	bool "Hidden MTK configs needed for GKI"
-	select MTK_TIMER
+	select MTK_TIMER if DEVICE_MODULES_MTK_TIMER=n
 	help
 	  This dummy config option is used to enable hidden MediaTek (MTK)
 	  configs required for GKI. Specifically, it selects MTK_TIMER.
