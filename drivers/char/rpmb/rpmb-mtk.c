@@ -60,7 +60,7 @@ static struct mmc_host *mtk_mmc_host[] = {NULL};
 
 /* #define __RPMB_MTK_DEBUG_MSG */
 /* #define __RPMB_MTK_DEBUG_HMAC_VERIFY */
-#define __RPMB_KERNEL_NL_SUPPORT
+/* #define __RPMB_KERNEL_NL_SUPPORT */
 #define __RPMB_IOCTL_SUPPORT
 
 /* TEE usage */
@@ -2874,25 +2874,15 @@ static long rpmb_ioctl_ufs(struct file *pfile, unsigned int cmd, unsigned long a
 
 	memset(&rpmbinfor, 0, sizeof(struct rpmb_infor));
 #endif
-	rawdev_ufs_rpmb = ufs_mtk_rpmb_get_raw_dev();
-	hba = dev_get_drvdata(rawdev_ufs_rpmb->dev.parent);
-	host = ufshcd_get_variant(hba);
-
-	n = copy_from_user(&param, (void *)arg, sizeof(param));
-
-	if (n != 0UL) {
-		MSG(ERR, "%s, copy from user failed: %x\n", __func__, err);
-		return -EFAULT;
-	}
 	MSG(DBG_INFO, "%s: cmd=%d", __func__, cmd);
 
-	#if IS_ENABLED(CONFIG_MICROTRUST_TEE_SUPPORT)
+#if IS_ENABLED(CONFIG_MICROTRUST_TEE_SUPPORT)
 	if ((cmd == RPMB_IOCTL_SOTER_WRITE_DATA) ||
 		(cmd == RPMB_IOCTL_SOTER_READ_DATA) ||
 		(cmd == RPMB_IOCTL_SOTER_SET_KEY)) {
 		if (rpmb_buffer == NULL) {
 			MSG(ERR, "%s, rpmb_buffer is NULL!\n", __func__);
-			return -1;
+			return -ENOMEM;
 		}
 
 		err = copy_from_user(&rpmb_size, (void *)arg, 4);
@@ -2907,6 +2897,9 @@ static long rpmb_ioctl_ufs(struct file *pfile, unsigned int cmd, unsigned long a
 		rpmbinfor.size |= (*((unsigned char *)&rpmb_size+2) << 16) |
 				(*((unsigned char *)&rpmb_size+3) << 24);
 		if (rpmbinfor.size <= (RPMB_DATA_BUFF_SIZE-4)) {
+			if (cmd == RPMB_IOCTL_SOTER_SET_KEY &&
+			    rpmbinfor.size < RPMB_ONE_FRAME_SIZE)
+				return -EINVAL;
 			MSG(DBG_INFO, "%s, rpmbinfor.size is %d!\n",
 				__func__, rpmbinfor.size);
 			err = copy_from_user(rpmb_buffer,
@@ -2924,7 +2917,108 @@ static long rpmb_ioctl_ufs(struct file *pfile, unsigned int cmd, unsigned long a
 			return -1;
 		}
 	}
+
+	switch (cmd) {
+	case RPMB_IOCTL_SOTER_WRITE_DATA:
+		err = rpmb_req_write_data_ufs(rpmbinfor.data_frame,
+					rpmbinfor.size / RPMB_ONE_FRAME_SIZE);
+		if (err) {
+			MSG(ERR,
+			"%s, Microtrust rpmb write request IO error!!!(%x)\n",
+				__func__, err);
+			return err;
+		}
+		err = copy_to_user((void *)arg,
+					rpmb_buffer, 4 + rpmbinfor.size);
+		if (err) {
+			MSG(ERR, "%s, copy to user user failed: %x\n",
+				__func__, err);
+			return -EFAULT;
+		}
+		return 0;
+
+	case RPMB_IOCTL_SOTER_READ_DATA:
+		err = rpmb_req_read_data_ufs(rpmbinfor.data_frame,
+					rpmbinfor.size / RPMB_ONE_FRAME_SIZE);
+		if (err) {
+			MSG(ERR,
+			"%s, Microtrust rpmb read request IO error!!!(%x)\n",
+				__func__, err);
+			return err;
+		}
+		err = copy_to_user((void *)arg,
+					rpmb_buffer, 4 + rpmbinfor.size);
+		if (err) {
+			MSG(ERR, "%s, copy to user user failed: %x\n",
+				__func__, err);
+			return -EFAULT;
+		}
+		return 0;
+
+	case RPMB_IOCTL_SOTER_GET_CNT:
+		err = rpmb_req_get_wc_ufs(RPMB_REGION0, NULL, &arg_k, NULL);
+		if (err) {
+			MSG(ERR,
+	"%s, Microtrust get rpmb write counter failed, error code (%x)\n",
+				__func__, err);
+			return err;
+		}
+		err = copy_to_user((void *)arg, &arg_k, sizeof(u32));
+		if (err) {
+			MSG(ERR, "%s, copy_to_user failed: %x\n",
+				__func__, err);
+			return -EFAULT;
+		}
+		return 0;
+
+	case RPMB_IOCTL_SOTER_GET_WR_SIZE:
+		rawdev_ufs_rpmb = ufs_mtk_rpmb_get_raw_dev();
+		if (rawdev_ufs_rpmb) {
+			arg_k = rpmb_get_rw_size(rawdev_ufs_rpmb);
+			err = copy_to_user((void *)arg, &arg_k, sizeof(u32));
+			if (err) {
+				MSG(ERR, "%s, copy_to_user failed: %x\n",
+					__func__, err);
+				return -EFAULT;
+			}
+			return 0;
+		}
+		return RPMB_ALLOC_ERROR;
+
+	case RPMB_IOCTL_SOTER_SET_KEY:
+		err = ut_rpmb_req_set_key_ufs(rpmbinfor.data_frame);
+		if (err) {
+			MSG(ERR,
+			"%s, Microtrust rpmb write request IO error!!!(%x)\n",
+			__func__, err);
+			return err;
+		}
+		err = copy_to_user((void *)arg,
+			rpmb_buffer, 4 + rpmbinfor.size);
+		if (err) {
+			MSG(ERR, "%s, copy to user user failed: %x\n",
+			__func__, err);
+			return -EFAULT;
+		}
+		return 0;
+
+	default:
+		break;
+	}
 #endif
+
+	rawdev_ufs_rpmb = ufs_mtk_rpmb_get_raw_dev();
+	if (!rawdev_ufs_rpmb)
+		return -ENODEV;
+	hba = dev_get_drvdata(rawdev_ufs_rpmb->dev.parent);
+	host = ufshcd_get_variant(hba);
+
+	n = copy_from_user(&param, (void *)arg, sizeof(param));
+
+	if (n != 0UL) {
+		MSG(ERR, "%s, copy from user failed: %x\n", __func__, err);
+		return -EFAULT;
+	}
 
 	switch (cmd) {
 	case RPMB_IOCTL_PROGRAM_KEY_REGION0:
@@ -2984,109 +3078,6 @@ static long rpmb_ioctl_ufs(struct file *pfile, unsigned int cmd, unsigned long a
 		/* Clean buffer after use */
 		memset(key, 0, sizeof(key));
 		break;
-
-#if IS_ENABLED(CONFIG_MICROTRUST_TEE_SUPPORT)
-	case RPMB_IOCTL_SOTER_WRITE_DATA:
-
-		err = rpmb_req_write_data_ufs(rpmbinfor.data_frame,
-					rpmbinfor.size / RPMB_ONE_FRAME_SIZE);
-
-		if (err) {
-			MSG(ERR,
-			"%s, Microtrust rpmb write request IO error!!!(%x)\n",
-				__func__, err);
-			return err;
-		}
-
-		err = copy_to_user((void *)arg,
-					rpmb_buffer, 4 + rpmbinfor.size);
-
-		if (err) {
-			MSG(ERR, "%s, copy to user user failed: %x\n",
-				__func__, err);
-			return -EFAULT;
-		}
-
-		break;
-
-	case RPMB_IOCTL_SOTER_READ_DATA:
-
-		err = rpmb_req_read_data_ufs(rpmbinfor.data_frame,
-					rpmbinfor.size / RPMB_ONE_FRAME_SIZE);
-
-		if (err) {
-			MSG(ERR,
-			"%s, Microtrust rpmb read request IO error!!!(%x)\n",
-				__func__, err);
-			return err;
-		}
-
-		err = copy_to_user((void *)arg,
-					rpmb_buffer, 4 + rpmbinfor.size);
-
-		if (err) {
-			MSG(ERR, "%s, copy to user user failed: %x\n",
-				__func__, err);
-			return -EFAULT;
-		}
-
-		break;
-
-	case RPMB_IOCTL_SOTER_GET_CNT:
-
-		err = rpmb_req_get_wc_ufs(RPMB_REGION0, NULL, &arg_k, NULL);
-		if (err) {
-			MSG(ERR,
-	"%s, Microtrust get rpmb write counter failed, error code (%x)\n",
-				__func__, err);
-			return err;
-		}
-
-		err = copy_to_user((void *)arg, &arg_k, sizeof(u32));
-
-		if (err) {
-			MSG(ERR, "%s, copy_to_user failed: %x\n",
-				__func__, err);
-			return -EFAULT;
-		}
-
-		break;
-
-	case RPMB_IOCTL_SOTER_GET_WR_SIZE:
-
-		rawdev_ufs_rpmb = ufs_mtk_rpmb_get_raw_dev();
-
-		if (rawdev_ufs_rpmb) {
-
-			arg_k = rpmb_get_rw_size(rawdev_ufs_rpmb);
-			err = copy_to_user((void *)arg, &arg_k, sizeof(u32));
-
-			if (err) {
-				MSG(ERR, "%s, copy_to_user failed: %x\n",
-					__func__, err);
-				return -EFAULT;
-			}
-		} else
-			err = RPMB_ALLOC_ERROR;
-
-		break;
-	case RPMB_IOCTL_SOTER_SET_KEY:
-		err = ut_rpmb_req_set_key_ufs(rpmbinfor.data_frame);
-		if (err) {
-		    MSG(ERR,
-			"%s, Microtrust rpmb write request IO error!!!(%x)\n",
-			__func__, err);
-		    return err;
-		}
-		err = copy_to_user((void *)arg,
-		    rpmb_buffer, 4 + rpmbinfor.size);
-		if (err) {
-		    MSG(ERR, "%s, copy to user user failed: %x\n",
-			__func__, err);
-		    return -EFAULT;
-		}
-		break;
-#endif
 
 	default:
 		MSG(ERR, "%s, wrong ioctl code (%d)!!!\n", __func__, cmd);
